@@ -82,6 +82,17 @@
       flex-wrap: wrap;
     }
 
+    .est-clock {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.95rem;
+      font-weight: 700;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 7px 12px;
+      border-radius: 8px;
+      color: #93c5fd;
+    }
+
     select, textarea, button {
       font: inherit;
       color: var(--ink);
@@ -92,30 +103,16 @@
       outline: none;
     }
 
-    select:focus, textarea:focus {
-      border-color: var(--accent);
-    }
+    select:focus, textarea:focus { border-color: var(--accent); }
 
     button {
       cursor: pointer;
       font-weight: 600;
       transition: background 0.15s ease, border-color 0.15s ease;
     }
-
-    button:hover {
-      background: #1f293d;
-      border-color: #34425e;
-    }
-
-    button.primary {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: #fff;
-    }
-
-    button.primary:hover {
-      background: #2563eb;
-    }
+    button:hover { background: #1f293d; border-color: #34425e; }
+    button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    button.primary:hover { background: #2563eb; }
 
     .grid {
       display: grid;
@@ -134,10 +131,7 @@
       .right-col { grid-template-columns: 1fr; }
     }
 
-    .right-col {
-      display: grid;
-      gap: 18px;
-    }
+    .right-col { display: grid; gap: 18px; }
 
     section.card {
       background: var(--surface);
@@ -163,12 +157,21 @@
       font-weight: 700;
     }
 
-    .small-note {
-      font-size: 0.8rem;
-      color: var(--muted);
-    }
+    .small-note { font-size: 0.8rem; color: var(--muted); }
 
-    /* Order of Service */
+    .countdown-display {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 2.3rem;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      line-height: 1.1;
+      margin: 4px 0 6px;
+      color: var(--ink);
+    }
+    .countdown-display.over { color: #f87171; }
+    .countdown-display.live-active { color: #4ade80; }
+    .countdown-label { font-size: 0.88rem; color: var(--muted); }
+
     .item-row {
       display: flex;
       justify-content: space-between;
@@ -180,14 +183,9 @@
       cursor: pointer;
       transition: background 0.12s ease;
     }
-
     .item-row:first-child { border-top: none; }
     .item-row:hover { background: var(--surface-2); }
-    .item-row.active {
-      background: rgba(59, 130, 246, 0.15);
-      border-color: transparent;
-    }
-
+    .item-row.active { background: rgba(59, 130, 246, 0.15); border-color: transparent; }
     .item-row.header-item {
       color: var(--muted);
       font-size: 0.78rem;
@@ -197,7 +195,6 @@
       padding-top: 14px;
       cursor: default;
     }
-
     .item-row.header-item:hover { background: transparent; }
 
     .key-badge {
@@ -212,7 +209,6 @@
       color: #60a5fa;
     }
 
-    /* M32 Input Patch */
     .patch-list {
       display: grid;
       gap: 8px;
@@ -223,7 +219,7 @@
 
     .ch-row {
       display: grid;
-      grid-template-columns: 165px 1fr;
+      grid-template-columns: 195px 1fr;
       gap: 10px;
       align-items: center;
     }
@@ -244,29 +240,14 @@
     .scribble.drums { border-left-color: #f97316; }
     .scribble.band  { border-left-color: #a855f7; }
     .scribble.vox   { border-left-color: #22c55e; }
-    .scribble.dante { border-left-color: #06b6d4; }
+    .scribble.pb    { border-left-color: #06b6d4; }
     .scribble.wl    { border-left-color: #eab308; }
     .scribble.aux   { border-left-color: #64748b; }
 
-    .ch-row select {
-      width: 100%;
-      padding: 7px 10px;
-      font-size: 0.9rem;
-    }
+    .ch-row select { width: 100%; padding: 7px 10px; font-size: 0.9rem; }
 
-    details {
-      margin-top: 14px;
-      padding-top: 12px;
-      border-top: 1px solid var(--border);
-    }
-
-    summary {
-      cursor: pointer;
-      color: var(--muted);
-      font-size: 0.88rem;
-      font-weight: 600;
-    }
-
+    details { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
+    summary { cursor: pointer; color: var(--muted); font-size: 0.88rem; font-weight: 600; }
     textarea {
       width: 100%;
       margin: 10px 0 8px;
@@ -274,7 +255,6 @@
       font-size: 0.82rem;
     }
 
-    /* YouTube Card */
     .yt-badge {
       display: inline-flex;
       align-items: center;
@@ -285,40 +265,13 @@
       border-radius: 999px;
       letter-spacing: 0.04em;
     }
-
-    .yt-badge.live {
-      color: #fca5a5;
-      background: var(--live-bg);
-      border: 1px solid rgba(239, 68, 68, 0.35);
-    }
-
-    .yt-badge.offline {
-      color: var(--muted);
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-    }
-
-    .yt-title {
-      font-weight: 600;
-      margin: 8px 0 4px;
-    }
-
-    .yt-links {
-      display: flex;
-      gap: 12px;
-      margin-top: 12px;
-      font-size: 0.88rem;
-    }
-
-    .yt-links a {
-      color: #60a5fa;
-      text-decoration: none;
-      font-weight: 600;
-    }
-
+    .yt-badge.live { color: #fca5a5; background: var(--live-bg); border: 1px solid rgba(239, 68, 68, 0.35); }
+    .yt-badge.offline { color: var(--muted); background: var(--surface-2); border: 1px solid var(--border); }
+    .yt-title { font-weight: 600; margin: 8px 0 4px; }
+    .yt-links { display: flex; gap: 12px; margin-top: 12px; font-size: 0.88rem; }
+    .yt-links a { color: #60a5fa; text-decoration: none; font-weight: 600; }
     .yt-links a:hover { text-decoration: underline; }
 
-    /* Team Card */
     .team-row {
       display: flex;
       justify-content: space-between;
@@ -327,11 +280,9 @@
       padding: 9px 0;
       border-top: 1px solid var(--border);
     }
-
     .team-row:first-child { border-top: none; }
     .team-name { font-weight: 600; font-size: 0.92rem; }
     .team-role { color: var(--muted); font-size: 0.8rem; }
-
     .pill {
       font-size: 0.72rem;
       font-weight: 700;
@@ -340,7 +291,6 @@
       text-transform: uppercase;
       letter-spacing: 0.03em;
     }
-
     .pill.ok { color: var(--ok); background: var(--ok-bg); }
     .pill.warn { color: var(--warn); background: var(--warn-bg); }
   </style>
@@ -356,6 +306,7 @@
         </div>
       </div>
       <div class="controls">
+        <span id="estClock" class="est-clock">--:--:-- EST</span>
         <select id="plan" aria-label="Choose a service" hidden></select>
         <button id="refreshBtn" type="button">Refresh</button>
       </div>
@@ -373,18 +324,27 @@
       <section class="card">
         <div class="card-header">
           <h2>Midas M32 Input Patch</h2>
-          <span id="saved" class="small-note">Saves locally per service</span>
+          <span id="saved" class="small-note">Synced across devices</span>
         </div>
         <div id="patch" class="patch-list"></div>
         <details>
           <summary>Edit input list</summary>
-          <p class="small-note">One channel per line, in board order.</p>
+          <p class="small-note">One channel per line, in board order. Saves for everyone.</p>
           <textarea id="list" rows="10" aria-label="Input list"></textarea>
           <button id="save" class="primary" type="button">Save input list</button>
         </details>
       </section>
 
       <div class="right-col">
+        <section class="card">
+          <div class="card-header">
+            <h2>PCO Live Clock</h2>
+            <span id="live-pill" class="pill warn">STANDBY</span>
+          </div>
+          <div id="countdown" class="countdown-display">--:--:--</div>
+          <div id="countdown-label" class="countdown-label">Waiting for service time…</div>
+        </section>
+
         <section class="card" id="yt-card">
           <div class="card-header">
             <h2>YouTube Live</h2>
@@ -407,25 +367,16 @@
 
   <script>
     const $ = (id) => document.getElementById(id);
+    const TZ = "America/New_York";
 
-    const DEFAULT_CHANNELS = [
-      "Ch 1 - Kick", "Ch 2 - Snare", "Ch 3 - Hi-Hat", "Ch 4 - Tom 1", "Ch 5 - Tom 2", "Ch 6 - Floor Tom",
-      "Ch 7 - Keys L", "Ch 8 - Keys R", "Ch 9 - Acoustic Guitar", "Ch 10 - Electric 1",
-      "Ch 11 - Bass", "Ch 12 - Electric 2", "Ch 13 - VOX 1", "Ch 14 - VOX 2", "Ch 15 - VOX 3",
-      "Ch 16 - Lead Vocal",
-      "Ch 17 - Dante 1", "Ch 18 - Dante 2", "Ch 19 - Dante 3", "Ch 20 - Dante 4",
-      "Ch 21 - Dante 5", "Ch 22 - Dante 6", "Ch 23 - Dante 7", "Ch 24 - Dante 8",
-      "Ch 25 - Wireless 1", "Ch 26 - Wireless 2", "Ch 27 - Wireless 3", "Ch 28 - Wireless 4",
-      "Ch 29 - Wireless 5", "Ch 30 - Wireless 6", "Ch 31 - Wireless 7", "Ch 32 - Wireless 8",
-      "Aux 1 - Playback", "Aux 2 - Playback", "Aux 3 - Playback", "Aux 4 - Playback", "Aux 5 - Playback", "Aux 6 - Playback"
-    ];
-
-    let channels = JSON.parse(localStorage.getItem("jcc_channels") || "null") || [...DEFAULT_CHANNELS];
+    let channels = [];
     let plans = [];
     let planId = null;
     let people = [];
-    let patchMap = {};
+    let patches = {};
     let activeItemIndex = null;
+    let liveState = { active: false, live_end_at: null, live_at: null, item_title: null };
+    let currentPlanSortDate = null;
 
     function el(tag, text, cls) {
       const node = document.createElement(tag);
@@ -434,30 +385,140 @@
       return node;
     }
 
+    function fmtESTTime(date = new Date(), withSeconds = false) {
+      return new Intl.DateTimeFormat("en-US", {
+        timeZone: TZ,
+        hour: "numeric",
+        minute: "2-digit",
+        ...(withSeconds ? { second: "2-digit" } : {}),
+        timeZoneName: "short"
+      }).format(date);
+    }
+
+    function fmtESTDateTime(iso) {
+      return new Intl.DateTimeFormat("en-US", {
+        timeZone: TZ,
+        weekday: "long",
+        month: "long",
+        day: "numeric",
+        hour: "numeric",
+        minute: "2-digit",
+        timeZoneName: "short"
+      }).format(new Date(iso));
+    }
+
+    function fmtDuration(ms) {
+      const neg = ms < 0;
+      const totalSec = Math.floor(Math.abs(ms) / 1000);
+      const h = Math.floor(totalSec / 3600);
+      const m = Math.floor((totalSec % 3600) / 60);
+      const s = totalSec % 60;
+      const pad = (n) => String(n).padStart(2, "0");
+      return (neg ? "-" : "") + (h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`);
+    }
+
     function channelClass(name) {
       const n = name.toLowerCase();
-      if (n.includes("kick") || n.includes("snare") || n.includes("hat") || n.includes("tom") || n.includes("drum")) return "drums";
+      if (n.includes("drum") || n.includes("kick") || n.includes("snare") || n.includes("hat") || n.includes("tom")) return "drums";
       if (n.includes("key") || n.includes("guitar") || n.includes("bass") || n.includes("elec") || n.includes("acoustic")) return "band";
       if (n.includes("vox") || n.includes("vocal")) return "vox";
-      if (n.includes("dante")) return "dante";
-      if (n.includes("wireless") || n.includes("wl")) return "wl";
-      if (n.includes("aux")) return "aux";
+      if (n.includes("playback engineer") || n.includes("dante")) return "pb";
+      if (n.includes("wireless") || n.includes("wl") || n.includes("beltpack")) return "wl";
+      if (n.includes("aux") || n.includes("mac") || n.includes("playback")) return "aux";
       return "";
     }
 
-    function savePatch() {
-      if (!planId) return;
-      localStorage.setItem(`jcc_patch_${planId}`, JSON.stringify(patchMap));
-      $("saved").textContent = "Saved at " + new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    function updateClocks() {
+      const now = new Date();
+      $("estClock").textContent = fmtESTTime(now, true);
+
+      const cdEl = $("countdown");
+      const labelEl = $("countdown-label");
+      const pill = $("live-pill");
+
+      if (liveState.active && liveState.live_end_at) {
+        const diff = new Date(liveState.live_end_at) - now;
+        cdEl.textContent = fmtDuration(diff);
+        cdEl.className = "countdown-display " + (diff < 0 ? "over" : "live-active");
+        labelEl.textContent = liveState.item_title
+          ? `Current item: ${liveState.item_title}`
+          : "Live item timer";
+        pill.className = "pill ok";
+        pill.textContent = diff < 0 ? "OVER TIME" : "PCO LIVE";
+      } else if (currentPlanSortDate) {
+        const diff = new Date(currentPlanSortDate) - now;
+        if (diff > 0) {
+          cdEl.textContent = fmtDuration(diff);
+          cdEl.className = "countdown-display";
+          labelEl.textContent = "Until service start";
+          pill.className = "pill warn";
+          pill.textContent = "COUNTDOWN";
+        } else {
+          cdEl.textContent = "+" + fmtDuration(Math.abs(diff));
+          cdEl.className = "countdown-display live-active";
+          labelEl.textContent = "Elapsed since service start";
+          pill.className = "pill ok";
+          pill.textContent = "IN SERVICE";
+        }
+      } else {
+        cdEl.textContent = "--:--:--";
+        cdEl.className = "countdown-display";
+        labelEl.textContent = "No active timer";
+        pill.className = "pill warn";
+        pill.textContent = "STANDBY";
+      }
     }
 
-    function loadPatch() {
-      patchMap = JSON.parse(localStorage.getItem(`jcc_patch_${planId}`) || "{}");
+    async function fetchSharedState() {
+      try {
+        const res = await fetch("/api/state");
+        if (!res.ok) return;
+        const state = await res.json();
+        channels = state.channels || [];
+        patches = state.patches || {};
+        if (document.activeElement !== $("list")) {
+          $("list").value = channels.join("\n");
+        }
+        renderPatch();
+      } catch (e) {}
+    }
+
+    async function savePatchServer(map) {
+      if (!planId) return;
+      $("saved").textContent = "Saving…";
+      try {
+        await fetch(`/api/state/patch/${encodeURIComponent(planId)}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ map }),
+        });
+        $("saved").textContent = `Synced ${fmtESTTime()}`;
+      } catch (e) {
+        $("saved").textContent = "Save failed";
+      }
+    }
+
+    async function saveChannelsServer(list) {
+      $("saved").textContent = "Saving list…";
+      try {
+        const res = await fetch("/api/state/channels", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ channels: list }),
+        });
+        const state = await res.json();
+        channels = state.channels;
+        renderPatch();
+        $("saved").textContent = `Synced ${fmtESTTime()}`;
+      } catch (e) {
+        $("saved").textContent = "Save failed";
+      }
     }
 
     function renderPatch() {
       const box = $("patch");
       box.textContent = "";
+      const currentMap = (planId && patches[planId]) || {};
 
       channels.forEach((name) => {
         const row = el("div", null, "ch-row");
@@ -472,14 +533,15 @@
           sel.append(new Option(`${p.name} (${p.roles.join(", ")})`, p.id));
         });
 
-        const cur = patchMap[name] || "";
+        const cur = currentMap[name] || "";
         if (cur && !people.some((p) => p.id === cur)) {
           sel.append(new Option("Assigned (not on this plan)", cur));
         }
         sel.value = cur;
         sel.onchange = () => {
-          patchMap[name] = sel.value;
-          savePatch();
+          const updated = { ...((planId && patches[planId]) || {}), [name]: sel.value };
+          patches[planId] = updated;
+          savePatchServer(updated);
         };
 
         row.append(badge, sel);
@@ -518,16 +580,24 @@
       }
     }
 
+    async function fetchLiveClock() {
+      const p = plans.find((x) => x.id === planId);
+      if (!p?.service_type_id || !planId) return;
+      try {
+        const res = await fetch(`/api/pco/live/${encodeURIComponent(p.service_type_id)}/${encodeURIComponent(planId)}`);
+        if (!res.ok) return;
+        liveState = await res.json();
+      } catch (e) {}
+    }
+
     async function loadPlanDetails(id) {
       planId = id;
-      loadPatch();
       const p = plans.find((x) => x.id === id);
       if (p) {
+        currentPlanSortDate = p.attributes.sort_date || null;
         $("title").textContent = p.attributes.title || p.service_type_name || "Sunday Service";
-        $("when").textContent = p.attributes.sort_date
-          ? new Date(p.attributes.sort_date).toLocaleString([], {
-              weekday: "long", month: "long", day: "numeric", hour: "numeric", minute: "2-digit"
-            })
+        $("when").textContent = currentPlanSortDate
+          ? fmtESTDateTime(currentPlanSortDate)
           : (p.attributes.dates || "");
       }
 
@@ -541,7 +611,6 @@
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
 
-        // Order of Service
         const itemsBox = $("items");
         itemsBox.textContent = "";
         (data.items || []).forEach((i, idx) => {
@@ -560,7 +629,6 @@
           itemsBox.append(row);
         });
 
-        // Team Members
         const teamBox = $("team");
         teamBox.textContent = "";
         const byId = {};
@@ -591,8 +659,9 @@
 
         people = Object.values(byId);
         renderPatch();
+        fetchLiveClock();
 
-        $("status").innerHTML = `<span class="status-dot"></span>Updated ${new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`;
+        $("status").innerHTML = `<span class="status-dot"></span>Updated ${fmtESTTime()}`;
       } catch (err) {
         $("status").textContent = `Could not load plan details: ${err.message}`;
       }
@@ -640,23 +709,27 @@
     }
 
     $("plan").onchange = (e) => loadPlanDetails(e.target.value);
-    $("list").value = channels.join("\n");
     $("save").onclick = () => {
       const updated = [...new Set($("list").value.split("\n").map((s) => s.trim()).filter(Boolean))];
       if (!updated.length) return;
-      channels = updated;
-      localStorage.setItem("jcc_channels", JSON.stringify(channels));
-      renderPatch();
+      saveChannelsServer(updated);
     };
     $("refreshBtn").onclick = () => {
+      fetchSharedState();
       fetchPlans();
       if (planId) loadPlanDetails(planId);
       fetchYouTubeStatus();
+      fetchLiveClock();
     };
 
-    renderPatch();
+    fetchSharedState();
     fetchPlans();
     fetchYouTubeStatus();
+    updateClocks();
+
+    setInterval(updateClocks, 1000);
+    setInterval(fetchLiveClock, 10000);
+    setInterval(fetchSharedState, 10000);
     setInterval(() => {
       if (planId) loadPlanDetails(planId);
       fetchYouTubeStatus();

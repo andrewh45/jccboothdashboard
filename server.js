@@ -1,17 +1,78 @@
 import express from "express";
 import dotenv from "dotenv";
 import path from "path";
+import fs from "fs";
 import { fileURLToPath } from "url";
 
 dotenv.config();
 const app = express();
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = process.env.PORT || 3000;
+const STATE_FILE = path.join(__dirname, "data.json");
 
+app.use(express.json());
 app.use(express.static(__dirname));
 
 app.get("/", (req, res) => {
   res.sendFile(path.join(__dirname, "jcc_booth_dashboard.html"));
+});
+
+const DEFAULT_CHANNELS = [
+  "Ch 1-6 - Drums",
+  "Ch 7-8 - Keys (L/R)",
+  "Ch 9 - Acoustic 1",
+  "Ch 10 - Electric 1",
+  "Ch 11 - Bass",
+  "Ch 12 - Acoustic 2",
+  "Ch 13 - VOX 1",
+  "Ch 14 - VOX 2",
+  "Ch 15 - VOX 3",
+  "Ch 16 - Lead Vocal",
+  "Ch 17-24 - Playback Engineer",
+  "Ch 25 - Wireless 1",
+  "Ch 26 - Wireless 2",
+  "Ch 29 - Beltpack 1",
+  "Ch 30 - Beltpack 2",
+  "Ch 31 - Wireless BKUP",
+  "Ch 32 - Wireless BKUP",
+  "Aux 1-2 - Audio Mac",
+  "Aux 3-4 - Slides Mac"
+];
+
+function readState() {
+  try {
+    if (fs.existsSync(STATE_FILE)) {
+      return JSON.parse(fs.readFileSync(STATE_FILE, "utf8"));
+    }
+  } catch (e) {}
+  return { channels: DEFAULT_CHANNELS, patches: {} };
+}
+
+function writeState(state) {
+  fs.writeFileSync(STATE_FILE, JSON.stringify(state, null, 2));
+}
+
+app.get("/api/state", (req, res) => {
+  res.json(readState());
+});
+
+app.post("/api/state/channels", (req, res) => {
+  const state = readState();
+  if (Array.isArray(req.body.channels) && req.body.channels.length) {
+    state.channels = req.body.channels;
+    writeState(state);
+  }
+  res.json(state);
+});
+
+app.post("/api/state/patch/:planId", (req, res) => {
+  const state = readState();
+  const { planId } = req.params;
+  if (req.body.map && typeof req.body.map === "object") {
+    state.patches[planId] = req.body.map;
+    writeState(state);
+  }
+  res.json({ planId, map: state.patches[planId] || {} });
 });
 
 const pcoAuth =
@@ -26,7 +87,6 @@ async function pcoGet(endpoint) {
   return res.json();
 }
 
-// 1. Get all service types and their upcoming plans (no hardcoded service type ID needed)
 app.get("/api/pco/plans", async (req, res) => {
   try {
     const types = await pcoGet(`/service_types`);
@@ -55,7 +115,6 @@ app.get("/api/pco/plans", async (req, res) => {
   }
 });
 
-// 2. Get Order of Service + Team Members for a specific plan
 app.get("/api/pco/plans/:serviceTypeId/:planId", async (req, res) => {
   try {
     const { serviceTypeId, planId } = req.params;
@@ -69,7 +128,34 @@ app.get("/api/pco/plans/:serviceTypeId/:planId", async (req, res) => {
   }
 });
 
-// 3. Get YouTube Live Status
+app.get("/api/pco/live/:serviceTypeId/:planId", async (req, res) => {
+  try {
+    const { serviceTypeId, planId } = req.params;
+    const live = await pcoGet(
+      `/service_types/${serviceTypeId}/plans/${planId}/live?include=current_item_time,items`
+    );
+    const currentItemTime = (live.included || []).find(
+      (i) => i.type === "ItemTime" && i.id === live.data?.relationships?.current_item_time?.data?.id
+    );
+    const currentItem = currentItemTime
+      ? (live.included || []).find(
+          (i) => i.type === "Item" && i.id === currentItemTime.relationships?.item?.data?.id
+        )
+      : null;
+
+    res.json({
+      active: Boolean(currentItemTime),
+      live_at: currentItemTime?.attributes?.live_start_at || null,
+      live_end_at: currentItemTime?.attributes?.live_end_at || null,
+      item_title: currentItem?.attributes?.title || null,
+      item_length: currentItem?.attributes?.length || null,
+      server_time: new Date().toISOString(),
+    });
+  } catch (err) {
+    res.json({ active: false, server_time: new Date().toISOString() });
+  }
+});
+
 app.get("/api/youtube/status", async (req, res) => {
   try {
     const key = process.env.YOUTUBE_API_KEY;
