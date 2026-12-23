@@ -385,9 +385,17 @@
       return node;
     }
 
+    function parsePcoDate(iso) {
+      if (!iso) return null;
+      // Strip trailing "Z" so JS treats PCO's local wall-clock time as America/New_York (EST)
+      const local = iso.replace(/Z$/, "");
+      const d = new Date(local + "-05:00");
+      return isNaN(d.getTime()) ? new Date(iso) : d;
+    }
+
     function fmtESTTime(date = new Date(), withSeconds = false) {
       return new Intl.DateTimeFormat("en-US", {
-        timeZone: EST,
+        timeZone: TZ,
         hour: "numeric",
         minute: "2-digit",
         ...(withSeconds ? { second: "2-digit" } : {}),
@@ -397,14 +405,14 @@
 
     function fmtESTDateTime(iso) {
       return new Intl.DateTimeFormat("en-US", {
-        timeZone: EST,
+        timeZone: TZ,
         weekday: "long",
         month: "long",
         day: "numeric",
         hour: "numeric",
         minute: "2-digit",
         timeZoneName: "short"
-      }).format(new Date(iso));
+      }).format(parsePcoDate(iso));
     }
 
     function fmtDuration(ms) {
@@ -446,7 +454,7 @@
         pill.className = "pill ok";
         pill.textContent = diff < 0 ? "OVER TIME" : "PCO LIVE";
       } else if (currentPlanSortDate) {
-        const diff = new Date(currentPlanSortDate) - now;
+        const diff = parsePcoDate(currentPlanSortDate) - now;
         if (diff > 0) {
           cdEl.textContent = fmtDuration(diff);
           cdEl.className = "countdown-display";
