@@ -10,7 +10,10 @@ const PORT = process.env.PORT || 3000;
 
 app.use(express.static(__dirname));
 
-// Helper for Planning Center Basic Auth
+app.get("/", (req, res) => {
+  res.sendFile(path.join(__dirname, "jcc_booth_dashboard.html"));
+});
+
 const pcoAuth =
   "Basic " +
   Buffer.from(`${process.env.PCO_APP_ID}:${process.env.PCO_SECRET}`).toString("base64");
@@ -23,25 +26,42 @@ async function pcoGet(endpoint) {
   return res.json();
 }
 
-// 1. Get upcoming plans
+// 1. Get all service types and their upcoming plans (no hardcoded service type ID needed)
 app.get("/api/pco/plans", async (req, res) => {
   try {
-    const data = await pcoGet(
-      `/service_types/${process.env.PCO_SERVICE_TYPE_ID}/plans?filter=future&order=sort_date&per_page=8`
+    const types = await pcoGet(`/service_types`);
+    const allPlans = [];
+
+    for (const st of types.data || []) {
+      const plansRes = await pcoGet(
+        `/service_types/${st.id}/plans?filter=future&order=sort_date&per_page=8`
+      );
+      for (const p of plansRes.data || []) {
+        allPlans.push({
+          ...p,
+          service_type_id: st.id,
+          service_type_name: st.attributes?.name || "Service",
+        });
+      }
+    }
+
+    allPlans.sort(
+      (a, b) => new Date(a.attributes.sort_date) - new Date(b.attributes.sort_date)
     );
-    res.json(data);
+
+    res.json({ data: allPlans });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
 });
 
 // 2. Get Order of Service + Team Members for a specific plan
-app.get("/api/pco/plans/:planId", async (req, res) => {
+app.get("/api/pco/plans/:serviceTypeId/:planId", async (req, res) => {
   try {
-    const { planId } = req.params;
+    const { serviceTypeId, planId } = req.params;
     const [items, team] = await Promise.all([
-      pcoGet(`/service_types/${process.env.PCO_SERVICE_TYPE_ID}/plans/${planId}/items?per_page=100`),
-      pcoGet(`/service_types/${process.env.PCO_SERVICE_TYPE_ID}/plans/${planId}/team_members?per_page=100`),
+      pcoGet(`/service_types/${serviceTypeId}/plans/${planId}/items?per_page=100`),
+      pcoGet(`/service_types/${serviceTypeId}/plans/${planId}/team_members?per_page=100`),
     ]);
     res.json({ items: items.data, team: team.data });
   } catch (err) {
@@ -49,7 +69,7 @@ app.get("/api/pco/plans/:planId", async (req, res) => {
   }
 });
 
-// 3. Get YouTube Live Status (checks if channel currently has an active livestream)
+// 3. Get YouTube Live Status
 app.get("/api/youtube/status", async (req, res) => {
   try {
     const key = process.env.YOUTUBE_API_KEY;
@@ -66,7 +86,6 @@ app.get("/api/youtube/status", async (req, res) => {
     const liveVideo = searchData.items[0];
     const videoId = liveVideo.id.videoId;
 
-    // Fetch live viewer count
     const statsRes = await fetch(
       `https://www.googleapis.com/youtube/v3/videos?part=liveStreamingDetails&id=${videoId}&key=${key}`
     );
@@ -85,6 +104,9 @@ app.get("/api/youtube/status", async (req, res) => {
   }
 });
 
+app.listen(PORT, () => {
+  console.log(`JCC Booth Dashboard running on port ${PORT}`);
+});
 app.listen(PORT, () => {
   console.log(`JCC Booth Dashboard running at http://localhost:${PORT}/jcc_booth_dashboard.html`);
 });
