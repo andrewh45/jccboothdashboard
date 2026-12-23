@@ -387,7 +387,7 @@
 
     function fmtESTTime(date = new Date(), withSeconds = false) {
       return new Intl.DateTimeFormat("en-US", {
-        timeZone: TZ,
+        timeZone: EST,
         hour: "numeric",
         minute: "2-digit",
         ...(withSeconds ? { second: "2-digit" } : {}),
@@ -397,7 +397,7 @@
 
     function fmtESTDateTime(iso) {
       return new Intl.DateTimeFormat("en-US", {
-        timeZone: TZ,
+        timeZone: EST,
         weekday: "long",
         month: "long",
         day: "numeric",
