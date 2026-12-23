@@ -10,29 +10,237 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
-            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
-          },
-          colors: {
-            obsidian: '#0b0e14',
-            card: '#111622',
-            surface: '#181f2e',
-            borderSubtle: '#232d42',
-            accentCyan: '#38bdf8',
-            statusOk: '#10b981',
-            statusWarn: '#f59e0b',
-            statusLive: '#ef4444',
-          }
-        }
+ <script>
+  const $ = (id) => document.getElementById(id);
+
+  // Default Jenison Christian Church M32 input layout (editable & saved in localStorage)
+  const DEFAULT_CHANNELS = [
+    "Ch 1 - Kick", "Ch 2 - Snare", "Ch 3 - Hi-Hat", "Ch 4 - Tom 1", "Ch 5 - Tom 2", "Ch 6 - Floor Tom",
+    "Ch 7 - Keys L", "Ch 8 - Keys R", "Ch 9 - Acoustic Guitar", "Ch 10 - Electric 1",
+    "Ch 11 - Bass", "Ch 12 - Electric 2", "Ch 13 - VOX 1", "Ch 14 - VOX 2", "Ch 15 - VOX 3",
+    "Ch 16 - Lead Vocal",
+    "Ch 17 - Dante 1", "Ch 18 - Dante 2", "Ch 19 - Dante 3", "Ch 20 - Dante 4",
+    "Ch 21 - Dante 5", "Ch 22 - Dante 6", "Ch 23 - Dante 7", "Ch 24 - Dante 8",
+    "Ch 25 - Wireless 1", "Ch 26 - Wireless 2", "Ch 27 - Wireless 3", "Ch 28 - Wireless 4",
+    "Ch 29 - Wireless 5", "Ch 30 - Wireless 6", "Ch 31 - Wireless 7", "Ch 32 - Wireless 8",
+    "Aux 1 - Playback", "Aux 2 - Playback", "Aux 3 - Playback", "Aux 4 - Playback", "Aux 5 - Playback", "Aux 6 - Playback"
+  ];
+
+  let channels = JSON.parse(localStorage.getItem("jcc_channels") || "null") || [...DEFAULT_CHANNELS];
+  let plans = [];
+  let planId = null;
+  let people = [];
+  let patchMap = {};
+
+  function el(tag, text, cls) {
+    const node = document.createElement(tag);
+    if (text != null) node.textContent = text;
+    if (cls) node.className = cls;
+    return node;
+  }
+
+  function savePatch() {
+    if (!planId) return;
+    localStorage.setItem(`jcc_patch_${planId}`, JSON.stringify(patchMap));
+    const savedEl = $("saved");
+    if (savedEl) savedEl.textContent = "Saved locally at " + new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  }
+
+  function loadPatch() {
+    patchMap = JSON.parse(localStorage.getItem(`jcc_patch_${planId}`) || "{}");
+  }
+
+  function renderPatch() {
+    const box = $("patch");
+    if (!box) return;
+    box.textContent = "";
+
+    channels.forEach((name) => {
+      const row = el("div", null, "ch");
+      const sel = el("select");
+      sel.setAttribute("aria-label", "Person on " + name);
+      sel.append(new Option("Open", ""));
+
+      people.forEach((p) => {
+        sel.append(new Option(`${p.name} (${p.roles.join(", ")})`, p.id));
+      });
+
+      const cur = patchMap[name] || "";
+      if (cur && !people.some((p) => p.id === cur)) {
+        sel.append(new Option("Assigned (not on this plan)", cur));
       }
+      sel.value = cur;
+      sel.onchange = () => {
+        patchMap[name] = sel.value;
+        savePatch();
+      };
+
+      row.append(el("div", name, "tape"), sel);
+      box.append(row);
+    });
+  }
+
+  async function fetchPlans() {
+    const statusEl = $("status");
+    try {
+      const res = await fetch("/api/pco/plans");
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const json = await res.json();
+      plans = json.data || [];
+
+      const sel = $("plan");
+      if (!plans.length) {
+        if ($("title")) $("title").textContent = "No upcoming services";
+        if (statusEl) statusEl.textContent = "Connected to Planning Center (no future plans found).";
+        return;
+      }
+
+      if (sel) {
+        sel.textContent = "";
+        plans.forEach((p) => sel.append(new Option(p.attributes.dates || p.attributes.title, p.id)));
+        sel.hidden = false;
+        const keep = plans.some((p) => p.id === planId);
+        sel.value = keep ? planId : plans[0].id;
+        if (!keep) loadPlanDetails(sel.value);
+      } else if (!planId) {
+        loadPlanDetails(plans[0].id);
+      }
+    } catch (err) {
+      if (statusEl) statusEl.textContent = `Planning Center error: ${err.message}. Check Render env vars.`;
     }
-  </script>
+  }
+
+  async function loadPlanDetails(id) {
+    planId = id;
+    loadPatch();
+    const p = plans.find((x) => x.id === id);
+    if (p && $("title")) {
+      $("title").textContent = p.attributes.title || "Sunday Service";
+    }
+    if (p && $("when") && p.attributes.sort_date) {
+      $("when").textContent = new Date(p.attributes.sort_date).toLocaleString([], {
+        weekday: "long", month: "long", day: "numeric", hour: "numeric", minute: "2-digit"
+      });
+    }
+
+    try {
+      const res = await fetch(`/api/pco/plans/${encodeURIComponent(id)}`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+
+      // Render Order of Service
+      const itemsBox = $("items");
+      if (itemsBox) {
+        itemsBox.textContent = "";
+        (data.items || []).forEach((i) => {
+          const x = i.attributes || {};
+          const isHeader = x.item_type === "header";
+          const row = el("div", null, "row" + (isHeader ? " head" : ""));
+          row.append(el("span", x.title || "Untitled"));
+          if (x.key_name) row.append(el("span", x.key_name, "key"));
+          itemsBox.append(row);
+        });
+      }
+
+      // Render Team Members & populate dropdowns
+      const teamBox = $("team");
+      if (teamBox) teamBox.textContent = "";
+      const byId = {};
+
+      (data.team || []).forEach((d) => {
+        const x = d.attributes || {};
+        const pid = d.relationships?.person?.data?.id || x.name;
+        if (!byId[pid]) {
+          byId[pid] = { id: pid, name: x.name || "Unknown", roles: [] };
+        }
+        if (x.team_position_name && !byId[pid].roles.includes(x.team_position_name)) {
+          byId[pid].roles.push(x.team_position_name);
+        }
+
+        if (teamBox) {
+          const statusMap = {
+            C: ["Confirmed", "ok"],
+            confirmed: ["Confirmed", "ok"],
+            D: ["Declined", "warn"],
+            declined: ["Declined", "warn"]
+          };
+          const [label, cls] = statusMap[x.status] || ["Unconfirmed", "warn"];
+          const row = el("div", null, "row");
+          const who = el("div");
+          who.append(el("strong", x.name || "Unknown"), el("p", x.team_position_name || ""));
+          row.append(who, el("span", label, cls));
+          teamBox.append(row);
+        }
+      });
+
+      people = Object.values(byId);
+      renderPatch();
+
+      if ($("status")) {
+        $("status").textContent = "Updated from Planning Center at " + new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+      }
+    } catch (err) {
+      if ($("status")) $("status").textContent = `Could not load plan details: ${err.message}`;
+    }
+  }
+
+  async function fetchYouTubeStatus() {
+    // Targets the YouTube section card; works whether you keep the original HTML or the redesigned IDs
+    const ytCard = document.querySelector("#yt-status, [data-yt-status]") ||
+      [...document.querySelectorAll("section")].find((s) => s.textContent.includes("YouTube"));
+    if (!ytCard) return;
+
+    try {
+      const res = await fetch("/api/youtube/status");
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+
+      if (data.status === "LIVE") {
+        ytCard.innerHTML = `
+          <h2>YouTube live</h2>
+          <p class="ok"><strong>● LIVE</strong> — ${data.viewers} watching</p>
+          <p>${data.title || ""}</p>
+          <p><a href="${data.url}" target="_blank" rel="noopener">Watch Live</a> · <a href="https://studio.youtube.com" target="_blank" rel="noopener">Open YouTube Studio</a></p>
+        `;
+      } else {
+        ytCard.innerHTML = `
+          <h2>YouTube live</h2>
+          <p class="warn">● OFFLINE</p>
+          <p><a href="https://studio.youtube.com" target="_blank" rel="noopener">Open YouTube Studio</a></p>
+        `;
+      }
+    } catch (err) {
+      ytCard.innerHTML = `
+        <h2>YouTube live</h2>
+        <p class="warn">Status check failed (${err.message})</p>
+        <p><a href="https://studio.youtube.com" target="_blank" rel="noopener">Open YouTube Studio</a></p>
+      `;
+    }
+  }
+
+  // Wire up controls
+  if ($("plan")) $("plan").onchange = (e) => loadPlanDetails(e.target.value);
+  if ($("list")) $("list").value = channels.join("\n");
+  if ($("save")) {
+    $("save").disabled = false;
+    $("save").onclick = () => {
+      const updated = [...new Set($("list").value.split("\n").map((s) => s.trim()).filter(Boolean))];
+      if (!updated.length) return;
+      channels = updated;
+      localStorage.setItem("jcc_channels", JSON.stringify(channels));
+      renderPatch();
+    };
+  }
+
+  // Initial load + automatic polling
+  renderPatch();
+  fetchPlans();
+  fetchYouTubeStatus();
+  setInterval(() => {
+    if (planId) loadPlanDetails(planId);
+    fetchYouTubeStatus();
+  }, 60000);
+</script>
   <style>
     :root {
       color-scheme: dark;
