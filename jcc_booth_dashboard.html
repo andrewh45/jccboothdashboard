@@ -1,228 +1,646 @@
-<!DOCTYPE html>
-<html lang="en" class="dark">
+<!doctype html>
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>JCC Booth Dashboard — Midas M32</title>
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Google Fonts: Inter & JetBrains Mono -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
- <script>
-  const $ = (id) => document.getElementById(id);
+  <title>JCC Booth Dashboard</title>
+  <style>
+    :root {
+      --bg: #0b0e14;
+      --surface: #111622;
+      --surface-2: #171e2e;
+      --border: #232d42;
+      --ink: #eef2f7;
+      --muted: #8b99b0;
+      --accent: #3b82f6;
+      --ok: #22c55e;
+      --ok-bg: rgba(34, 197, 94, 0.12);
+      --warn: #f59e0b;
+      --warn-bg: rgba(245, 158, 11, 0.12);
+      --live: #ef4444;
+      --live-bg: rgba(239, 68, 68, 0.15);
+      --radius: 12px;
+      color-scheme: dark;
+    }
 
-  // Default Jenison Christian Church M32 input layout (editable & saved in localStorage)
-  const DEFAULT_CHANNELS = [
-    "Ch 1 - Kick", "Ch 2 - Snare", "Ch 3 - Hi-Hat", "Ch 4 - Tom 1", "Ch 5 - Tom 2", "Ch 6 - Floor Tom",
-    "Ch 7 - Keys L", "Ch 8 - Keys R", "Ch 9 - Acoustic Guitar", "Ch 10 - Electric 1",
-    "Ch 11 - Bass", "Ch 12 - Electric 2", "Ch 13 - VOX 1", "Ch 14 - VOX 2", "Ch 15 - VOX 3",
-    "Ch 16 - Lead Vocal",
-    "Ch 17 - Dante 1", "Ch 18 - Dante 2", "Ch 19 - Dante 3", "Ch 20 - Dante 4",
-    "Ch 21 - Dante 5", "Ch 22 - Dante 6", "Ch 23 - Dante 7", "Ch 24 - Dante 8",
-    "Ch 25 - Wireless 1", "Ch 26 - Wireless 2", "Ch 27 - Wireless 3", "Ch 28 - Wireless 4",
-    "Ch 29 - Wireless 5", "Ch 30 - Wireless 6", "Ch 31 - Wireless 7", "Ch 32 - Wireless 8",
-    "Aux 1 - Playback", "Aux 2 - Playback", "Aux 3 - Playback", "Aux 4 - Playback", "Aux 5 - Playback", "Aux 6 - Playback"
-  ];
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font: 15px/1.45 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      padding: env(safe-area-inset-top, 0) 0 env(safe-area-inset-bottom, 0);
+    }
 
-  let channels = JSON.parse(localStorage.getItem("jcc_channels") || "null") || [...DEFAULT_CHANNELS];
-  let plans = [];
-  let planId = null;
-  let people = [];
-  let patchMap = {};
+    .app {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 20px;
+    }
 
-  function el(tag, text, cls) {
-    const node = document.createElement(tag);
-    if (text != null) node.textContent = text;
-    if (cls) node.className = cls;
-    return node;
-  }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 20px;
+    }
 
-  function savePatch() {
-    if (!planId) return;
-    localStorage.setItem(`jcc_patch_${planId}`, JSON.stringify(patchMap));
-    const savedEl = $("saved");
-    if (savedEl) savedEl.textContent = "Saved locally at " + new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-  }
+    .title-block h1 {
+      margin: 0;
+      font-size: 1.5rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
 
-  function loadPatch() {
-    patchMap = JSON.parse(localStorage.getItem(`jcc_patch_${planId}`) || "{}");
-  }
+    .meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      margin-top: 4px;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
 
-  function renderPatch() {
-    const box = $("patch");
-    if (!box) return;
-    box.textContent = "";
+    .status-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--ok);
+      margin-right: 6px;
+    }
 
-    channels.forEach((name) => {
-      const row = el("div", null, "ch");
-      const sel = el("select");
-      sel.setAttribute("aria-label", "Person on " + name);
-      sel.append(new Option("Open", ""));
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
 
-      people.forEach((p) => {
-        sel.append(new Option(`${p.name} (${p.roles.join(", ")})`, p.id));
+    select, textarea, button {
+      font: inherit;
+      color: var(--ink);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      outline: none;
+    }
+
+    select:focus, textarea:focus {
+      border-color: var(--accent);
+    }
+
+    button {
+      cursor: pointer;
+      font-weight: 600;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    button:hover {
+      background: #1f293d;
+      border-color: #34425e;
+    }
+
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    button.primary:hover {
+      background: #2563eb;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: minmax(280px, 1.05fr) minmax(360px, 1.55fr) minmax(260px, 0.9fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    @media (max-width: 1100px) {
+      .grid { grid-template-columns: 1fr 1fr; }
+      .right-col { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    }
+
+    @media (max-width: 720px) {
+      .grid { grid-template-columns: 1fr; }
+      .right-col { grid-template-columns: 1fr; }
+    }
+
+    .right-col {
+      display: grid;
+      gap: 18px;
+    }
+
+    section.card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .card-header h2 {
+      margin: 0;
+      font-size: 0.95rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .small-note {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    /* Order of Service */
+    .item-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 9px 10px;
+      border-radius: 8px;
+      border-top: 1px solid var(--border);
+      cursor: pointer;
+      transition: background 0.12s ease;
+    }
+
+    .item-row:first-child { border-top: none; }
+    .item-row:hover { background: var(--surface-2); }
+    .item-row.active {
+      background: rgba(59, 130, 246, 0.15);
+      border-color: transparent;
+    }
+
+    .item-row.header-item {
+      color: var(--muted);
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding-top: 14px;
+      cursor: default;
+    }
+
+    .item-row.header-item:hover { background: transparent; }
+
+    .key-badge {
+      font-weight: 800;
+      font-size: 0.95rem;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 2px 8px;
+      border-radius: 6px;
+      min-width: 2.6ch;
+      text-align: center;
+      color: #60a5fa;
+    }
+
+    /* M32 Input Patch */
+    .patch-list {
+      display: grid;
+      gap: 8px;
+      max-height: 70vh;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .ch-row {
+      display: grid;
+      grid-template-columns: 165px 1fr;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .scribble {
+      padding: 7px 10px;
+      border-radius: 7px;
+      font-weight: 700;
+      font-size: 0.85rem;
+      background: #1a2335;
+      border: 1px solid #2b3854;
+      border-left: 4px solid var(--accent);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .scribble.drums { border-left-color: #f97316; }
+    .scribble.band  { border-left-color: #a855f7; }
+    .scribble.vox   { border-left-color: #22c55e; }
+    .scribble.dante { border-left-color: #06b6d4; }
+    .scribble.wl    { border-left-color: #eab308; }
+    .scribble.aux   { border-left-color: #64748b; }
+
+    .ch-row select {
+      width: 100%;
+      padding: 7px 10px;
+      font-size: 0.9rem;
+    }
+
+    details {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    summary {
+      cursor: pointer;
+      color: var(--muted);
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+
+    textarea {
+      width: 100%;
+      margin: 10px 0 8px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.82rem;
+    }
+
+    /* YouTube Card */
+    .yt-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.8rem;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+      letter-spacing: 0.04em;
+    }
+
+    .yt-badge.live {
+      color: #fca5a5;
+      background: var(--live-bg);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+    }
+
+    .yt-badge.offline {
+      color: var(--muted);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+
+    .yt-title {
+      font-weight: 600;
+      margin: 8px 0 4px;
+    }
+
+    .yt-links {
+      display: flex;
+      gap: 12px;
+      margin-top: 12px;
+      font-size: 0.88rem;
+    }
+
+    .yt-links a {
+      color: #60a5fa;
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    .yt-links a:hover { text-decoration: underline; }
+
+    /* Team Card */
+    .team-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 0;
+      border-top: 1px solid var(--border);
+    }
+
+    .team-row:first-child { border-top: none; }
+    .team-name { font-weight: 600; font-size: 0.92rem; }
+    .team-role { color: var(--muted); font-size: 0.8rem; }
+
+    .pill {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .pill.ok { color: var(--ok); background: var(--ok-bg); }
+    .pill.warn { color: var(--warn); background: var(--warn-bg); }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="title-block">
+        <h1 id="title">JCC Booth Dashboard</h1>
+        <div class="meta">
+          <span id="when"></span>
+          <span id="status" role="status"><span class="status-dot"></span>Connecting to Planning Center…</span>
+        </div>
+      </div>
+      <div class="controls">
+        <select id="plan" aria-label="Choose a service" hidden></select>
+        <button id="refreshBtn" type="button">Refresh</button>
+      </div>
+    </header>
+
+    <div class="grid">
+      <section class="card">
+        <div class="card-header">
+          <h2>Order of Service</h2>
+          <span class="small-note">Click to highlight</span>
+        </div>
+        <div id="items"><p class="small-note">Loading setlist…</p></div>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <h2>Midas M32 Input Patch</h2>
+          <span id="saved" class="small-note">Saves locally per service</span>
+        </div>
+        <div id="patch" class="patch-list"></div>
+        <details>
+          <summary>Edit input list</summary>
+          <p class="small-note">One channel per line, in board order.</p>
+          <textarea id="list" rows="10" aria-label="Input list"></textarea>
+          <button id="save" class="primary" type="button">Save input list</button>
+        </details>
+      </section>
+
+      <div class="right-col">
+        <section class="card" id="yt-card">
+          <div class="card-header">
+            <h2>YouTube Live</h2>
+            <span id="yt-badge" class="yt-badge offline">CHECKING</span>
+          </div>
+          <div id="yt-body">
+            <p class="small-note">Checking stream status…</p>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-header">
+            <h2>Service Team</h2>
+          </div>
+          <div id="team"><p class="small-note">Loading team…</p></div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+
+    const DEFAULT_CHANNELS = [
+      "Ch 1 - Kick", "Ch 2 - Snare", "Ch 3 - Hi-Hat", "Ch 4 - Tom 1", "Ch 5 - Tom 2", "Ch 6 - Floor Tom",
+      "Ch 7 - Keys L", "Ch 8 - Keys R", "Ch 9 - Acoustic Guitar", "Ch 10 - Electric 1",
+      "Ch 11 - Bass", "Ch 12 - Electric 2", "Ch 13 - VOX 1", "Ch 14 - VOX 2", "Ch 15 - VOX 3",
+      "Ch 16 - Lead Vocal",
+      "Ch 17 - Dante 1", "Ch 18 - Dante 2", "Ch 19 - Dante 3", "Ch 20 - Dante 4",
+      "Ch 21 - Dante 5", "Ch 22 - Dante 6", "Ch 23 - Dante 7", "Ch 24 - Dante 8",
+      "Ch 25 - Wireless 1", "Ch 26 - Wireless 2", "Ch 27 - Wireless 3", "Ch 28 - Wireless 4",
+      "Ch 29 - Wireless 5", "Ch 30 - Wireless 6", "Ch 31 - Wireless 7", "Ch 32 - Wireless 8",
+      "Aux 1 - Playback", "Aux 2 - Playback", "Aux 3 - Playback", "Aux 4 - Playback", "Aux 5 - Playback", "Aux 6 - Playback"
+    ];
+
+    let channels = JSON.parse(localStorage.getItem("jcc_channels") || "null") || [...DEFAULT_CHANNELS];
+    let plans = [];
+    let planId = null;
+    let people = [];
+    let patchMap = {};
+    let activeItemIndex = null;
+
+    function el(tag, text, cls) {
+      const node = document.createElement(tag);
+      if (text != null) node.textContent = text;
+      if (cls) node.className = cls;
+      return node;
+    }
+
+    function channelClass(name) {
+      const n = name.toLowerCase();
+      if (n.includes("kick") || n.includes("snare") || n.includes("hat") || n.includes("tom") || n.includes("drum")) return "drums";
+      if (n.includes("key") || n.includes("guitar") || n.includes("bass") || n.includes("elec") || n.includes("acoustic")) return "band";
+      if (n.includes("vox") || n.includes("vocal")) return "vox";
+      if (n.includes("dante")) return "dante";
+      if (n.includes("wireless") || n.includes("wl")) return "wl";
+      if (n.includes("aux")) return "aux";
+      return "";
+    }
+
+    function savePatch() {
+      if (!planId) return;
+      localStorage.setItem(`jcc_patch_${planId}`, JSON.stringify(patchMap));
+      $("saved").textContent = "Saved at " + new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    }
+
+    function loadPatch() {
+      patchMap = JSON.parse(localStorage.getItem(`jcc_patch_${planId}`) || "{}");
+    }
+
+    function renderPatch() {
+      const box = $("patch");
+      box.textContent = "";
+
+      channels.forEach((name) => {
+        const row = el("div", null, "ch-row");
+        const badge = el("div", name, "scribble " + channelClass(name));
+        badge.title = name;
+
+        const sel = el("select");
+        sel.setAttribute("aria-label", "Person on " + name);
+        sel.append(new Option("Open", ""));
+
+        people.forEach((p) => {
+          sel.append(new Option(`${p.name} (${p.roles.join(", ")})`, p.id));
+        });
+
+        const cur = patchMap[name] || "";
+        if (cur && !people.some((p) => p.id === cur)) {
+          sel.append(new Option("Assigned (not on this plan)", cur));
+        }
+        sel.value = cur;
+        sel.onchange = () => {
+          patchMap[name] = sel.value;
+          savePatch();
+        };
+
+        row.append(badge, sel);
+        box.append(row);
       });
+    }
 
-      const cur = patchMap[name] || "";
-      if (cur && !people.some((p) => p.id === cur)) {
-        sel.append(new Option("Assigned (not on this plan)", cur));
-      }
-      sel.value = cur;
-      sel.onchange = () => {
-        patchMap[name] = sel.value;
-        savePatch();
-      };
+    async function fetchPlans() {
+      try {
+        const res = await fetch("/api/pco/plans");
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const json = await res.json();
+        plans = json.data || [];
 
-      row.append(el("div", name, "tape"), sel);
-      box.append(row);
-    });
-  }
+        const sel = $("plan");
+        if (!plans.length) {
+          $("title").textContent = "No upcoming services";
+          $("status").textContent = "Connected to Planning Center (no future plans found).";
+          return;
+        }
 
-  async function fetchPlans() {
-    const statusEl = $("status");
-    try {
-      const res = await fetch("/api/pco/plans");
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const json = await res.json();
-      plans = json.data || [];
-
-      const sel = $("plan");
-      if (!plans.length) {
-        if ($("title")) $("title").textContent = "No upcoming services";
-        if (statusEl) statusEl.textContent = "Connected to Planning Center (no future plans found).";
-        return;
-      }
-
-      if (sel) {
         sel.textContent = "";
-        plans.forEach((p) => sel.append(new Option(p.attributes.dates || p.attributes.title, p.id)));
+        plans.forEach((p) => {
+          const label = p.service_type_name
+            ? `${p.service_type_name} — ${p.attributes.dates || p.attributes.title}`
+            : (p.attributes.dates || p.attributes.title);
+          sel.append(new Option(label, p.id));
+        });
         sel.hidden = false;
+
         const keep = plans.some((p) => p.id === planId);
         sel.value = keep ? planId : plans[0].id;
         if (!keep) loadPlanDetails(sel.value);
-      } else if (!planId) {
-        loadPlanDetails(plans[0].id);
+      } catch (err) {
+        $("status").textContent = `Planning Center error: ${err.message}`;
       }
-    } catch (err) {
-      if (statusEl) statusEl.textContent = `Planning Center error: ${err.message}. Check Render env vars.`;
-    }
-  }
-
-  async function loadPlanDetails(id) {
-    planId = id;
-    loadPatch();
-    const p = plans.find((x) => x.id === id);
-    if (p && $("title")) {
-      $("title").textContent = p.attributes.title || "Sunday Service";
-    }
-    if (p && $("when") && p.attributes.sort_date) {
-      $("when").textContent = new Date(p.attributes.sort_date).toLocaleString([], {
-        weekday: "long", month: "long", day: "numeric", hour: "numeric", minute: "2-digit"
-      });
     }
 
-    try {
-      const res = await fetch(`/api/pco/plans/${encodeURIComponent(id)}`);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = await res.json();
+    async function loadPlanDetails(id) {
+      planId = id;
+      loadPatch();
+      const p = plans.find((x) => x.id === id);
+      if (p) {
+        $("title").textContent = p.attributes.title || p.service_type_name || "Sunday Service";
+        $("when").textContent = p.attributes.sort_date
+          ? new Date(p.attributes.sort_date).toLocaleString([], {
+              weekday: "long", month: "long", day: "numeric", hour: "numeric", minute: "2-digit"
+            })
+          : (p.attributes.dates || "");
+      }
 
-      // Render Order of Service
-      const itemsBox = $("items");
-      if (itemsBox) {
+      try {
+        const stId = p?.service_type_id;
+        const url = stId
+          ? `/api/pco/plans/${encodeURIComponent(stId)}/${encodeURIComponent(id)}`
+          : `/api/pco/plans/${encodeURIComponent(id)}`;
+
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+
+        // Order of Service
+        const itemsBox = $("items");
         itemsBox.textContent = "";
-        (data.items || []).forEach((i) => {
+        (data.items || []).forEach((i, idx) => {
           const x = i.attributes || {};
           const isHeader = x.item_type === "header";
-          const row = el("div", null, "row" + (isHeader ? " head" : ""));
+          const row = el("div", null, "item-row" + (isHeader ? " header-item" : "") + (activeItemIndex === idx ? " active" : ""));
           row.append(el("span", x.title || "Untitled"));
-          if (x.key_name) row.append(el("span", x.key_name, "key"));
+          if (x.key_name) row.append(el("span", x.key_name, "key-badge"));
+          if (!isHeader) {
+            row.onclick = () => {
+              activeItemIndex = activeItemIndex === idx ? null : idx;
+              [...itemsBox.querySelectorAll(".item-row")].forEach((r) => r.classList.remove("active"));
+              if (activeItemIndex === idx) row.classList.add("active");
+            };
+          }
           itemsBox.append(row);
         });
-      }
 
-      // Render Team Members & populate dropdowns
-      const teamBox = $("team");
-      if (teamBox) teamBox.textContent = "";
-      const byId = {};
+        // Team Members
+        const teamBox = $("team");
+        teamBox.textContent = "";
+        const byId = {};
 
-      (data.team || []).forEach((d) => {
-        const x = d.attributes || {};
-        const pid = d.relationships?.person?.data?.id || x.name;
-        if (!byId[pid]) {
-          byId[pid] = { id: pid, name: x.name || "Unknown", roles: [] };
-        }
-        if (x.team_position_name && !byId[pid].roles.includes(x.team_position_name)) {
-          byId[pid].roles.push(x.team_position_name);
-        }
+        (data.team || []).forEach((d) => {
+          const x = d.attributes || {};
+          const pid = d.relationships?.person?.data?.id || x.name;
+          if (!byId[pid]) {
+            byId[pid] = { id: pid, name: x.name || "Unknown", roles: [] };
+          }
+          if (x.team_position_name && !byId[pid].roles.includes(x.team_position_name)) {
+            byId[pid].roles.push(x.team_position_name);
+          }
 
-        if (teamBox) {
           const statusMap = {
             C: ["Confirmed", "ok"],
             confirmed: ["Confirmed", "ok"],
             D: ["Declined", "warn"],
             declined: ["Declined", "warn"]
           };
-          const [label, cls] = statusMap[x.status] || ["Unconfirmed", "warn"];
-          const row = el("div", null, "row");
+          const [label, cls] = statusMap[x.status] || ["Pending", "warn"];
+          const row = el("div", null, "team-row");
           const who = el("div");
-          who.append(el("strong", x.name || "Unknown"), el("p", x.team_position_name || ""));
-          row.append(who, el("span", label, cls));
+          who.append(el("div", x.name || "Unknown", "team-name"), el("div", x.team_position_name || "", "team-role"));
+          row.append(who, el("span", label, "pill " + cls));
           teamBox.append(row);
+        });
+
+        people = Object.values(byId);
+        renderPatch();
+
+        $("status").innerHTML = `<span class="status-dot"></span>Updated ${new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`;
+      } catch (err) {
+        $("status").textContent = `Could not load plan details: ${err.message}`;
+      }
+    }
+
+    async function fetchYouTubeStatus() {
+      const badge = $("yt-badge");
+      const body = $("yt-body");
+      try {
+        const res = await fetch("/api/youtube/status");
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+
+        if (data.status === "LIVE") {
+          badge.className = "yt-badge live";
+          badge.textContent = "● LIVE";
+          body.innerHTML = `
+            <div class="yt-title">${data.title || "Live Broadcast"}</div>
+            <div class="small-note">${data.viewers} watching now</div>
+            <div class="yt-links">
+              <a href="${data.url}" target="_blank" rel="noopener">Watch Stream</a>
+              <a href="https://studio.youtube.com" target="_blank" rel="noopener">YouTube Studio</a>
+            </div>
+          `;
+        } else {
+          badge.className = "yt-badge offline";
+          badge.textContent = "● OFFLINE";
+          body.innerHTML = `
+            <p class="small-note">No active livestream detected on the channel.</p>
+            <div class="yt-links">
+              <a href="https://studio.youtube.com" target="_blank" rel="noopener">Open YouTube Studio</a>
+            </div>
+          `;
         }
-      });
-
-      people = Object.values(byId);
-      renderPatch();
-
-      if ($("status")) {
-        $("status").textContent = "Updated from Planning Center at " + new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-      }
-    } catch (err) {
-      if ($("status")) $("status").textContent = `Could not load plan details: ${err.message}`;
-    }
-  }
-
-  async function fetchYouTubeStatus() {
-    // Targets the YouTube section card; works whether you keep the original HTML or the redesigned IDs
-    const ytCard = document.querySelector("#yt-status, [data-yt-status]") ||
-      [...document.querySelectorAll("section")].find((s) => s.textContent.includes("YouTube"));
-    if (!ytCard) return;
-
-    try {
-      const res = await fetch("/api/youtube/status");
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = await res.json();
-
-      if (data.status === "LIVE") {
-        ytCard.innerHTML = `
-          <h2>YouTube live</h2>
-          <p class="ok"><strong>● LIVE</strong> — ${data.viewers} watching</p>
-          <p>${data.title || ""}</p>
-          <p><a href="${data.url}" target="_blank" rel="noopener">Watch Live</a> · <a href="https://studio.youtube.com" target="_blank" rel="noopener">Open YouTube Studio</a></p>
-        `;
-      } else {
-        ytCard.innerHTML = `
-          <h2>YouTube live</h2>
-          <p class="warn">● OFFLINE</p>
-          <p><a href="https://studio.youtube.com" target="_blank" rel="noopener">Open YouTube Studio</a></p>
+      } catch (err) {
+        badge.className = "yt-badge offline";
+        badge.textContent = "ERROR";
+        body.innerHTML = `
+          <p class="small-note">Status check failed (${err.message}).</p>
+          <div class="yt-links">
+            <a href="https://studio.youtube.com" target="_blank" rel="noopener">Open YouTube Studio</a>
+          </div>
         `;
       }
-    } catch (err) {
-      ytCard.innerHTML = `
-        <h2>YouTube live</h2>
-        <p class="warn">Status check failed (${err.message})</p>
-        <p><a href="https://studio.youtube.com" target="_blank" rel="noopener">Open YouTube Studio</a></p>
-      `;
     }
-  }
 
-  // Wire up controls
-  if ($("plan")) $("plan").onchange = (e) => loadPlanDetails(e.target.value);
-  if ($("list")) $("list").value = channels.join("\n");
-  if ($("save")) {
-    $("save").disabled = false;
+    $("plan").onchange = (e) => loadPlanDetails(e.target.value);
+    $("list").value = channels.join("\n");
     $("save").onclick = () => {
       const updated = [...new Set($("list").value.split("\n").map((s) => s.trim()).filter(Boolean))];
       if (!updated.length) return;
@@ -230,941 +648,19 @@
       localStorage.setItem("jcc_channels", JSON.stringify(channels));
       renderPatch();
     };
-  }
+    $("refreshBtn").onclick = () => {
+      fetchPlans();
+      if (planId) loadPlanDetails(planId);
+      fetchYouTubeStatus();
+    };
 
-  // Initial load + automatic polling
-  renderPatch();
-  fetchPlans();
-  fetchYouTubeStatus();
-  setInterval(() => {
-    if (planId) loadPlanDetails(planId);
+    renderPatch();
+    fetchPlans();
     fetchYouTubeStatus();
-  }, 60000);
-</script>
-  <style>
-    :root {
-      color-scheme: dark;
-    }
-    body {
-      background-color: #0b0e14;
-      color: #f1f5f9;
-      font-family: 'Inter', system-ui, sans-serif;
-      -webkit-font-smoothing: antialiased;
-    }
-    /* Custom Scrollbar for booth console feel */
-    ::-webkit-scrollbar {
-      width: 6px;
-      height: 6px;
-    }
-    ::-webkit-scrollbar-track {
-      background: #0b0e14;
-    }
-    ::-webkit-scrollbar-thumb {
-      background: #232d42;
-      border-radius: 9999px;
-    }
-    ::-webkit-scrollbar-thumb:hover {
-      background: #334155;
-    }
-    /* Subtle pulsing animation for LIVE dot */
-    @keyframes livePulse {
-      0%, 100% { opacity: 1; transform: scale(1); }
-      50% { opacity: 0.4; transform: scale(1.18); }
-    }
-    .animate-live-dot {
-      animation: livePulse 1.6s ease-in-out infinite;
-    }
-    /* Scribble-strip top glow bar */
-    .scribble-strip {
-      position: relative;
-      overflow: hidden;
-    }
-    .scribble-strip::before {
-      content: '';
-      position: absolute;
-      top: 0;
-      left: 0;
-      bottom: 0;
-      width: 3px;
-      background-color: var(--strip-color, #38bdf8);
-    }
-  </style>
-</head>
-<body class="min-h-screen flex flex-col selection:bg-sky-500/30 selection:text-sky-200">
-
-  <!-- TOP COMMAND BAR -->
-  <header class="sticky top-0 z-30 bg-[#0b0e14]/90 backdrop-blur-md border-b border-[#232d42]">
-    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-      <!-- Brand Identity -->
-      <div class="flex items-center gap-3 min-w-0">
-        <div class="w-9 h-9 rounded-lg bg-[#181f2e] border border-[#232d42] flex items-center justify-center shrink-0 text-[#38bdf8] shadow-inner">
-          <!-- Sound Wave / Mixer SVG Icon -->
-          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <line x1="4" y1="21" x2="4" y2="14"></line>
-            <line x1="4" y1="10" x2="4" y2="3"></line>
-            <line x1="12" y1="21" x2="12" y2="12"></line>
-            <line x1="12" y1="8" x2="12" y2="3"></line>
-            <line x1="20" y1="21" x2="20" y2="16"></line>
-            <line x1="20" y1="12" x2="20" y2="3"></line>
-            <line x1="1" y1="14" x2="7" y2="14"></line>
-            <line x1="9" y1="8" x2="15" y2="8"></line>
-            <line x1="17" y1="16" x2="23" y2="16"></line>
-          </svg>
-        </div>
-        <div class="truncate">
-          <div class="flex items-center gap-2">
-            <h1 class="text-sm sm:text-base font-bold tracking-tight text-slate-100 truncate">JCC Booth</h1>
-            <span class="hidden md:inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold bg-sky-500/10 text-[#38bdf8] border border-sky-500/20">M32</span>
-          </div>
-          <p class="text-[11px] text-slate-400 truncate hidden sm:block">Jenison Christian Church • Midas M32</p>
-        </div>
-      </div>
-
-      <!-- Center Controls: Service Selector -->
-      <div class="flex items-center gap-2 flex-1 max-w-xs sm:max-w-sm justify-center">
-        <label for="serviceSelect" class="sr-only">Choose a service</label>
-        <div class="relative w-full">
-          <select id="serviceSelect" class="w-full appearance-none bg-[#181f2e] hover:bg-[#1f283b] text-slate-100 text-xs sm:text-sm font-medium border border-[#232d42] focus:border-[#38bdf8] focus:outline-none rounded-lg pl-3 pr-8 py-2 transition-colors cursor-pointer truncate">
-            <!-- Populated via JS -->
-          </select>
-          <svg class="w-4 h-4 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <polyline points="6 9 12 15 18 9"></polyline>
-          </svg>
-        </div>
-      </div>
-
-      <!-- Right Status & Utilities -->
-      <div class="flex items-center gap-2 sm:gap-3 shrink-0">
-        <!-- Planning Center Connection Pill -->
-        <div id="pcoStatusPill" class="hidden lg:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#111622] border border-[#232d42] text-[11px] font-medium text-slate-300" title="Connect via Planning Center API or MCP in code">
-          <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
-          <span>PCO: Demo Mode</span>
-        </div>
-
-        <!-- Edit Inputs Button -->
-        <button id="openEditModalBtn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#181f2e] hover:bg-[#232d42] border border-[#232d42] text-xs font-medium text-slate-200 transition-colors cursor-pointer">
-          <svg class="w-3.5 h-3.5 text-[#38bdf8]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M12 20h9"></path>
-            <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
-          </svg>
-          <span class="hidden sm:inline">Edit Inputs</span>
-        </button>
-
-        <!-- Real-Time Clock -->
-        <div class="hidden sm:flex flex-col items-end pl-2 border-l border-[#232d42]">
-          <span id="liveClock" class="font-mono text-sm font-semibold text-slate-100 leading-none">--:--:--</span>
-          <span id="liveDate" class="text-[10px] text-slate-400 mt-0.5 leading-none">---</span>
-        </div>
-      </div>
-    </div>
-  </header>
-
-  <!-- MAIN WORKSPACE -->
-  <main class="flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 py-5 space-y-5">
-
-    <!-- 3-COLUMN RESPONSIVE DASHBOARD GRID -->
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-
-      <!-- LEFT COLUMN: Order of Service (3 cols) -->
-      <section class="lg:col-span-3 bg-[#111622] border border-[#232d42] rounded-xl overflow-hidden shadow-lg shadow-black/20 flex flex-col">
-        <div class="px-4 py-3.5 border-b border-[#232d42] flex items-center justify-between">
-          <div>
-            <h2 class="text-sm font-semibold text-slate-100 tracking-tight">Order of Service</h2>
-            <p id="serviceDateSubtitle" class="text-[11px] text-slate-400 mt-0.5">Click an item to mark current</p>
-          </div>
-          <span class="text-[11px] font-mono text-slate-400 bg-[#181f2e] px-2 py-0.5 rounded border border-[#232d42]" id="serviceTotalTime">--m</span>
-        </div>
-        <div id="orderOfServiceList" class="divide-y divide-[#232d42]/60 max-h-[720px] overflow-y-auto">
-          <!-- Populated via JS -->
-        </div>
-      </section>
-
-      <!-- CENTER COLUMN: Midas M32 Board Inputs & Patch Matrix (6 cols) -->
-      <section class="lg:col-span-6 bg-[#111622] border border-[#232d42] rounded-xl overflow-hidden shadow-lg shadow-black/20 flex flex-col">
-        <!-- Card Header -->
-        <div class="px-4 py-3.5 border-b border-[#232d42] flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <div class="flex items-center gap-2">
-              <h2 class="text-sm font-semibold text-slate-100 tracking-tight">Midas M32 Input Patch</h2>
-              <span id="saveIndicator" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 opacity-0 transition-opacity duration-300">
-                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-                Saved
-              </span>
-            </div>
-            <p class="text-[11px] text-slate-400 mt-0.5">Assign team members to console channels (saved per service)</p>
-          </div>
-          <button id="clearPatchBtn" class="text-[11px] text-slate-400 hover:text-slate-200 px-2 py-1 rounded hover:bg-[#181f2e] transition-colors cursor-pointer">
-            Reset Service
-          </button>
-        </div>
-
-        <!-- Filter Tabs -->
-        <div class="px-4 py-2.5 bg-[#0b0e14]/50 border-b border-[#232d42] flex items-center gap-1.5 overflow-x-auto no-scrollbar" id="channelFilterTabs">
-          <!-- Populated via JS -->
-        </div>
-
-        <!-- Channel Rows Container -->
-        <div id="patchMatrix" class="p-3 space-y-2 max-h-[660px] overflow-y-auto">
-          <!-- Populated via JS -->
-        </div>
-      </section>
-
-      <!-- RIGHT COLUMN: YouTube Live Status + Team Roster (3 cols) -->
-      <div class="lg:col-span-3 space-y-5">
-
-        <!-- YouTube Live Monitor Card -->
-        <section class="bg-[#111622] border border-[#232d42] rounded-xl overflow-hidden shadow-lg shadow-black/20">
-          <div class="px-4 py-3.5 border-b border-[#232d42] flex items-center justify-between">
-            <h2 class="text-sm font-semibold text-slate-100 tracking-tight">YouTube Live</h2>
-            <!-- Status Toggle Buttons (Preview Mode) -->
-            <div class="flex items-center bg-[#0b0e14] p-0.5 rounded-lg border border-[#232d42]" role="group" aria-label="Broadcast status preview">
-              <button data-yt="OFFLINE" class="yt-toggle px-2 py-0.5 rounded text-[10px] font-mono font-semibold transition-colors cursor-pointer">OFF</button>
-              <button data-yt="TESTING" class="yt-toggle px-2 py-0.5 rounded text-[10px] font-mono font-semibold transition-colors cursor-pointer">TEST</button>
-              <button data-yt="LIVE" class="yt-toggle px-2 py-0.5 rounded text-[10px] font-mono font-semibold transition-colors cursor-pointer">LIVE</button>
-            </div>
-          </div>
-          <div class="p-4 space-y-4">
-            <!-- Status Display Banner -->
-            <div id="ytStatusBanner" class="flex items-center justify-between p-3 rounded-lg bg-[#181f2e] border border-[#232d42]">
-              <div class="flex items-center gap-2.5">
-                <span id="ytDot" class="w-2.5 h-2.5 rounded-full bg-slate-500"></span>
-                <div>
-                  <div id="ytStateLabel" class="font-mono text-sm font-bold tracking-wide text-slate-300">OFFLINE</div>
-                  <div id="ytSubLabel" class="text-[11px] text-slate-400">Ready for ATEM Mini feed</div>
-                </div>
-              </div>
-              <div id="ytTimer" class="font-mono text-sm font-semibold text-slate-300">00:00:00</div>
-            </div>
-
-            <!-- Stream Health Telemetry -->
-            <div class="space-y-1.5">
-              <div class="flex items-center justify-between text-[11px]">
-                <span class="text-slate-400">Stream Health (ATEM → YT)</span>
-                <span id="ytHealthText" class="font-mono text-slate-400">Idle</span>
-              </div>
-              <div class="h-1.5 w-full bg-[#181f2e] rounded-full overflow-hidden border border-[#232d42]">
-                <div id="ytHealthBar" class="h-full w-0 bg-slate-500 transition-all duration-500 rounded-full"></div>
-              </div>
-              <div class="flex items-center justify-between text-[10px] font-mono text-slate-500 pt-0.5">
-                <span>Out: XLR 11–12</span>
-                <span id="ytBitrate">0.0 Mbps</span>
-              </div>
-            </div>
-
-            <!-- Open YouTube Studio Button -->
-            <a href="https://studio.youtube.com" target="_blank" rel="noopener" class="w-full inline-flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-[#181f2e] hover:bg-[#232d42] border border-[#232d42] text-xs font-medium text-slate-100 transition-colors">
-              <svg class="w-4 h-4 text-red-500" viewBox="0 0 24 24" fill="currentColor">
-                <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
-              </svg>
-              Open YouTube Studio
-            </a>
-          </div>
-        </section>
-
-        <!-- Team Roster Card -->
-        <section class="bg-[#111622] border border-[#232d42] rounded-xl overflow-hidden shadow-lg shadow-black/20">
-          <div class="px-4 py-3.5 border-b border-[#232d42] flex items-center justify-between">
-            <h2 class="text-sm font-semibold text-slate-100 tracking-tight">Service Team</h2>
-            <span id="teamCountBadge" class="text-[11px] font-mono text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded">0 / 0</span>
-          </div>
-          <div id="teamRosterList" class="divide-y divide-[#232d42]/60 max-h-[430px] overflow-y-auto">
-            <!-- Populated via JS -->
-          </div>
-        </section>
-
-      </div>
-    </div>
-  </main>
-
-  <!-- EDIT INPUT LIST MODAL -->
-  <div id="editModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
-    <div class="bg-[#111622] border border-[#232d42] rounded-xl w-full max-w-lg shadow-2xl overflow-hidden flex flex-col max-h-[85vh]">
-      <div class="px-5 py-4 border-b border-[#232d42] flex items-center justify-between">
-        <div>
-          <h3 class="text-sm font-bold text-slate-100">Edit M32 Input List</h3>
-          <p class="text-[11px] text-slate-400 mt-0.5">One channel per line. Format: <span class="font-mono text-slate-300">Ch 1 | Kick</span></p>
-        </div>
-        <button id="closeEditModalBtn" class="text-slate-400 hover:text-slate-100 p-1 rounded-lg hover:bg-[#181f2e] cursor-pointer">
-          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <line x1="18" y1="6" x2="6" y2="18"></line>
-            <line x1="6" y1="6" x2="18" y2="18"></line>
-          </svg>
-        </button>
-      </div>
-      <div class="p-5 flex-1 overflow-y-auto">
-        <textarea id="inputListEditor" rows="16" class="w-full bg-[#0b0e14] border border-[#232d42] focus:border-[#38bdf8] focus:outline-none rounded-lg p-3 font-mono text-xs text-slate-200 leading-relaxed resize-none" placeholder="Ch 1 | Kick&#10;Ch 2 | Snare"></textarea>
-      </div>
-      <div class="px-5 py-3.5 bg-[#0b0e14]/60 border-t border-[#232d42] flex items-center justify-between gap-3">
-        <button id="restoreDefaultInputsBtn" class="text-xs text-slate-400 hover:text-amber-400 transition-colors cursor-pointer">
-          Restore JCC Defaults
-        </button>
-        <div class="flex items-center gap-2">
-          <button id="cancelEditModalBtn" class="px-3.5 py-1.5 rounded-lg bg-[#181f2e] hover:bg-[#232d42] text-xs font-medium text-slate-300 transition-colors cursor-pointer">
-            Cancel
-          </button>
-          <button id="saveInputsBtn" class="px-4 py-1.5 rounded-lg bg-[#38bdf8] hover:bg-sky-300 text-xs font-bold text-[#0b0e14] transition-colors cursor-pointer">
-            Save Input List
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- APPLICATION SCRIPT -->
-  <script>
-    /**
-     * ========================================================================
-     * JCC BOOTH DASHBOARD — DATA & STATE
-     * ========================================================================
-     * Replace `DEMO_SERVICES` with live Planning Center API / MCP calls
-     * using `services_plans`, `services_plan_items`, and `services_plan_people`.
-     */
-
-    const STORAGE_KEYS = {
-      channels: 'jcc_booth_channels_v2',
-      patchPrefix: 'jcc_booth_patch_v2_',
-      currentItemPrefix: 'jcc_booth_active_item_v2_'
-    };
-
-    // Default Jenison Christian Church Midas M32 Input Patch
-    const DEFAULT_CHANNELS = [
-      // Ch 1–6: Drums
-      { id: 'Ch 1-6', label: 'Drums', category: 'Drums', color: '#f59e0b' },
-      // Ch 7–12: Band (Keys, Guitars, Bass)
-      { id: 'Ch 7-8', label: 'Keys', category: 'Band', color: '#a78bfa' },
-      { id: 'Ch 9',  label: 'Acoustic Guitar', category: 'Band', color: '#a78bfa' },
-      { id: 'Ch 10', label: 'Electric', category: 'Band', color: '#a78bfa' },
-      { id: 'Ch 11', label: 'Bass', category: 'Band', color: '#a78bfa' },
-      { id: 'Ch 12', label: 'Acoustic Guitar 2', category: 'Band', color: '#a78bfa' },
-      // Ch 13–16: Vocals
-      { id: 'Ch 13', label: 'VOX 1', category: 'Vocals', color: '#38bdf8' },
-      { id: 'Ch 14', label: 'VOX 2', category: 'Vocals', color: '#38bdf8' },
-      { id: 'Ch 15', label: 'VOX 3', category: 'Vocals', color: '#38bdf8' },
-      { id: 'Ch 16', label: 'Lead Vocal', category: 'Vocals', color: '#38bdf8' },
-      // Ch 25–32: Wireless Mics
-      { id: 'Ch 25', label: 'Wireless 1', category: 'Wireless/Dante', color: '#34d399' },
-      { id: 'Ch 26', label: 'Wireless 2', category: 'Wireless/Dante', color: '#34d399' },
-      { id: 'Ch 29', label: 'Beltpack 1', category: 'Wireless/Dante', color: '#34d399' },
-      { id: 'Ch 30', label: 'Beltpack 2', category: 'Wireless/Dante', color: '#34d399' },
-      { id: 'Ch 31', label: 'Wireless BK', category: 'Wireless/Dante', color: '#34d399' },
-      { id: 'Ch 32', label: 'Beltpack BK', category: 'Wireless/Dante', color: '#34d399' },
-      // Aux 1–6: Computer Playback
-      { id: 'Aux 1-2', label: 'Audio Mac', category: 'Aux', color: '#64748b' },
-      { id: 'Aux 3-4', label: 'Slides Mac', category: 'Aux', color: '#64748b' },
-    ];
-
-    // Mock Planning Center Services Data (Sunday 9:30 AM, 11:00 AM, Next Week)
-    const DEMO_SERVICES = [
-      {
-        id: 'plan-sun-930',
-        title: 'Sunday Morning Worship (9:30 AM)',
-        dateLabel: 'Sunday, Dec 27 • 9:30 AM',
-        totalTime: '75m',
-        items: [
-          { type: 'header', title: 'Pre-Service' },
-          { type: 'item', title: 'Walk-in Music & Slides', duration: '10:00', note: 'Aux 1–2 @ -18 dB' },
-          { type: 'item', title: 'Welcome & Announcements', duration: '03:00', note: 'Wireless 1' },
-          { type: 'header', title: 'Worship Set' },
-          { type: 'song', title: 'Praise', key: 'A', duration: '05:15', note: 'Full band intro' },
-          { type: 'song', title: 'Build My Life', key: 'G', duration: '04:45', note: 'Pads underneath bridge' },
-          { type: 'song', title: 'Goodness of God', key: 'Ab', duration: '05:10', note: 'Acoustic & lead vocal start' },
-          { type: 'header', title: 'Message' },
-          { type: 'item', title: 'Scripture Reading', duration: '02:30', note: 'Wireless 2' },
-          { type: 'item', title: 'Sermon — Advent Hope', duration: '32:00', note: 'Pastor lapel / Wireless 1' },
-          { type: 'header', title: 'Response' },
-          { type: 'song', title: 'Great Is Thy Faithfulness', key: 'D', duration: '04:30', note: 'Acoustic + Keys' },
-          { type: 'item', title: 'Benediction & Dismissal', duration: '02:00', note: 'Cue walk-out music' }
-        ],
-        team: [
-          { id: 'p1', name: 'Sarah Jenkins', role: 'Worship Leader / VOX', status: 'Confirmed' },
-          { id: 'p2', name: 'Marcus Cole', role: 'Acoustic / VOX 1', status: 'Confirmed' },
-          { id: 'p3', name: 'Emily Vance', role: 'VOX 2', status: 'Confirmed' },
-          { id: 'p4', name: 'David Kim', role: 'Keys', status: 'Confirmed' },
-          { id: 'p5', name: 'Jake Miller', role: 'Electric Guitar', status: 'Unconfirmed' },
-          { id: 'p6', name: 'Noah Brooks', role: 'Bass', status: 'Confirmed' },
-          { id: 'p7', name: 'Tyler Reed', role: 'Drums', status: 'Confirmed' },
-          { id: 'p8', name: 'Pastor Mark', role: 'Speaker', status: 'Confirmed' },
-          { id: 'p9', name: 'Hannah Lee', role: 'VOX 3', status: 'Declined' }
-        ]
-      },
-      {
-        id: 'plan-sun-1100',
-        title: 'Sunday Morning Worship (11:00 AM)',
-        dateLabel: 'Sunday, Dec 27 • 11:00 AM',
-        totalTime: '75m',
-        items: [
-          { type: 'header', title: 'Pre-Service' },
-          { type: 'item', title: 'Walk-in Music & Slides', duration: '10:00', note: 'Aux 1–2' },
-          { type: 'header', title: 'Worship Set' },
-          { type: 'song', title: 'Praise', key: 'A', duration: '05:15', note: 'Same patch as 9:30' },
-          { type: 'song', title: 'Build My Life', key: 'G', duration: '04:45', note: '' },
-          { type: 'song', title: 'Goodness of God', key: 'Ab', duration: '05:10', note: '' },
-          { type: 'header', title: 'Message' },
-          { type: 'item', title: 'Sermon — Advent Hope', duration: '32:00', note: 'Wireless 1' },
-          { type: 'header', title: 'Response' },
-          { type: 'song', title: 'Great Is Thy Faithfulness', key: 'D', duration: '04:30', note: '' }
-        ],
-        team: [
-          { id: 'p1', name: 'Sarah Jenkins', role: 'Worship Leader / VOX', status: 'Confirmed' },
-          { id: 'p2', name: 'Marcus Cole', role: 'Acoustic / VOX 1', status: 'Confirmed' },
-          { id: 'p3', name: 'Emily Vance', role: 'VOX 2', status: 'Confirmed' },
-          { id: 'p4', name: 'David Kim', role: 'Keys', status: 'Confirmed' },
-          { id: 'p5', name: 'Jake Miller', role: 'Electric Guitar', status: 'Confirmed' },
-          { id: 'p6', name: 'Noah Brooks', role: 'Bass', status: 'Confirmed' },
-          { id: 'p7', name: 'Tyler Reed', role: 'Drums', status: 'Confirmed' },
-          { id: 'p8', name: 'Pastor Mark', role: 'Speaker', status: 'Confirmed' }
-        ]
-      },
-      {
-        id: 'plan-next-week',
-        title: 'New Year Sunday Service',
-        dateLabel: 'Sunday, Jan 3 • 9:30 AM',
-        totalTime: '70m',
-        items: [
-          { type: 'header', title: 'Pre-Service' },
-          { type: 'item', title: 'Countdown Video', duration: '05:00', note: 'Aux 1–2 stereo' },
-          { type: 'header', title: 'Worship Set' },
-          { type: 'song', title: 'Gratitude', key: 'B', duration: '05:00', note: 'Keys lead' },
-          { type: 'song', title: 'House of the Lord', key: 'Bb', duration: '04:20', note: 'Big drum entry' },
-          { type: 'header', title: 'Message' },
-          { type: 'item', title: 'Vision Sunday Message', duration: '35:00', note: 'Wireless 1 + Wireless 2 Q&A' },
-          { type: 'header', title: 'Response' },
-          { type: 'song', title: 'Oceans', key: 'D', duration: '05:30', note: 'Soft outro' }
-        ],
-        team: [
-          { id: 'p10', name: 'Rachel Moore', role: 'Worship Leader', status: 'Confirmed' },
-          { id: 'p11', name: 'Ben Carter', role: 'Acoustic / VOX 1', status: 'Unconfirmed' },
-          { id: 'p12', name: 'Chloe Price', role: 'Keys', status: 'Confirmed' },
-          { id: 'p13', name: 'Sam Torres', role: 'Drums', status: 'Confirmed' },
-          { id: 'p8', name: 'Pastor Mark', role: 'Speaker', status: 'Confirmed' }
-        ]
-      }
-    ];
-
-    // Pre-seeded realistic default assignments for the first demo service
-    const DEFAULT_INITIAL_PATCH = {
-      'plan-sun-930': {
-        'Ch 1': 'p7', 'Ch 2': 'p7', 'Ch 3': 'p7', 'Ch 4': 'p7', 'Ch 5': 'p7', 'Ch 6': 'p7',
-        'Ch 7': 'p4', 'Ch 8': 'p4', 'Ch 9': 'p5', 'Ch 11': 'p6', 'Ch 12': 'p2',
-        'Ch 13': 'p2', 'Ch 14': 'p3', 'Ch 16': 'p1', 'Ch 25': 'p8'
-      }
-    };
-
-    const FILTER_CATEGORIES = ['All', 'Drums', 'Band', 'Vocals', 'Wireless/Dante', 'Aux'];
-
-    // App State
-    let channels = loadChannels();
-    let currentServiceId = DEMO_SERVICES[0].id;
-    let currentFilter = 'All';
-    let patchMap = loadPatchMap(currentServiceId);
-    let activeItemIndex = loadActiveItemIndex(currentServiceId);
-    let ytState = 'OFFLINE';
-    let ytSeconds = 0;
-    let ytTimerInterval = null;
-    let saveToastTimeout = null;
-
-    // ========================================================================
-    // STORAGE HELPERS
-    // ========================================================================
-    function loadChannels() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEYS.channels);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-        }
-      } catch (e) {}
-      return JSON.parse(JSON.stringify(DEFAULT_CHANNELS));
-    }
-
-    function saveChannels(list) {
-      channels = list;
-      localStorage.setItem(STORAGE_KEYS.channels, JSON.stringify(list));
-    }
-
-    function loadPatchMap(serviceId) {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEYS.patchPrefix + serviceId);
-        if (raw) return JSON.parse(raw);
-      } catch (e) {}
-      return DEFAULT_INITIAL_PATCH[serviceId] ? { ...DEFAULT_INITIAL_PATCH[serviceId] } : {};
-    }
-
-    function savePatchMap(serviceId, map) {
-      patchMap = map;
-      localStorage.setItem(STORAGE_KEYS.patchPrefix + serviceId, JSON.stringify(map));
-      showSavedToast();
-    }
-
-    function loadActiveItemIndex(serviceId) {
-      const val = localStorage.getItem(STORAGE_KEYS.currentItemPrefix + serviceId);
-      return val !== null ? parseInt(val, 10) : -1;
-    }
-
-    function saveActiveItemIndex(serviceId, idx) {
-      activeItemIndex = idx;
-      localStorage.setItem(STORAGE_KEYS.currentItemPrefix + serviceId, String(idx));
-    }
-
-    function showSavedToast() {
-      const el = document.getElementById('saveIndicator');
-      el.classList.remove('opacity-0');
-      el.classList.add('opacity-100');
-      clearTimeout(saveToastTimeout);
-      saveToastTimeout = setTimeout(() => {
-        el.classList.remove('opacity-100');
-        el.classList.add('opacity-0');
-      }, 1500);
-    }
-
-    function getCurrentService() {
-      return DEMO_SERVICES.find(s => s.id === currentServiceId) || DEMO_SERVICES[0];
-    }
-
-    function inferCategoryAndColor(id, label) {
-      const text = (id + ' ' + label).toLowerCase();
-      if (text.includes('kick') || text.includes('snare') || text.includes('tom') || text.includes('oh ') || text.includes('drum')) {
-        return { category: 'Drums', color: '#f59e0b' };
-      }
-      if (text.includes('vox') || text.includes('vocal') || text.includes('lead')) {
-        return { category: 'Vocals', color: '#38bdf8' };
-      }
-      if (text.includes('aux') || text.includes('computer') || text.includes('track') || text.includes('click') || text.includes('playback')) {
-        return { category: 'Aux', color: '#64748b' };
-      }
-      if (text.includes('wireless') || text.includes('dante')) {
-        return { category: 'Wireless/Dante', color: text.includes('dante') ? '#60a5fa' : '#34d399' };
-      }
-      return { category: 'Band', color: '#a78bfa' };
-    }
-
-    function getInitials(name) {
-      return name.split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase();
-    }
-
-    // ========================================================================
-    // RENDER FUNCTIONS
-    // ========================================================================
-    function renderServiceSelector() {
-      const sel = document.getElementById('serviceSelect');
-      sel.innerHTML = '';
-      DEMO_SERVICES.forEach(s => {
-        const opt = document.createElement('option');
-        opt.value = s.id;
-        opt.textContent = s.title;
-        sel.appendChild(opt);
-      });
-      sel.value = currentServiceId;
-    }
-
-    function renderOrderOfService() {
-      const service = getCurrentService();
-      document.getElementById('serviceDateSubtitle').textContent = service.dateLabel;
-      document.getElementById('serviceTotalTime').textContent = service.totalTime;
-      const container = document.getElementById('orderOfServiceList');
-      container.innerHTML = '';
-
-      service.items.forEach((item, index) => {
-        if (item.type === 'header') {
-          const hdr = document.createElement('div');
-          hdr.className = 'px-4 py-2 bg-[#0b0e14]/70 text-[10px] font-bold uppercase tracking-widest text-slate-400';
-          hdr.textContent = item.title;
-          container.appendChild(hdr);
-          return;
-        }
-
-        const isActive = index === activeItemIndex;
-        const row = document.createElement('button');
-        row.type = 'button';
-        row.className = `w-full text-left px-4 py-2.5 flex items-center justify-between gap-3 transition-colors cursor-pointer ${
-          isActive
-            ? 'bg-sky-500/10 border-l-2 border-[#38bdf8]'
-            : 'hover:bg-[#181f2e]/60 border-l-2 border-transparent'
-        }`;
-
-        const left = document.createElement('div');
-        left.className = 'min-w-0';
-
-        const titleLine = document.createElement('div');
-        titleLine.className = 'flex items-center gap-2';
-        if (isActive) {
-          const dot = document.createElement('span');
-          dot.className = 'w-1.5 h-1.5 rounded-full bg-[#38bdf8] shrink-0';
-          titleLine.appendChild(dot);
-        }
-        const title = document.createElement('span');
-        title.className = `text-xs font-medium truncate ${isActive ? 'text-[#38bdf8]' : 'text-slate-200'}`;
-        title.textContent = item.title;
-        titleLine.appendChild(title);
-        left.appendChild(titleLine);
-
-        if (item.note || item.duration) {
-          const meta = document.createElement('div');
-          meta.className = 'text-[10px] text-slate-400 mt-0.5 flex items-center gap-2 truncate';
-          if (item.duration) {
-            const dur = document.createElement('span');
-            dur.className = 'font-mono text-slate-500';
-            dur.textContent = item.duration;
-            meta.appendChild(dur);
-          }
-          if (item.note) {
-            const note = document.createElement('span');
-            note.className = 'truncate';
-            note.textContent = item.note;
-            meta.appendChild(note);
-          }
-          left.appendChild(meta);
-        }
-
-        row.appendChild(left);
-
-        if (item.key) {
-          const keyBadge = document.createElement('span');
-          keyBadge.className = 'shrink-0 font-mono text-xs font-bold px-2 py-0.5 rounded bg-[#181f2e] border border-[#232d42] text-[#38bdf8]';
-          keyBadge.textContent = item.key;
-          row.appendChild(keyBadge);
-        }
-
-        row.addEventListener('click', () => {
-          saveActiveItemIndex(service.id, index === activeItemIndex ? -1 : index);
-          renderOrderOfService();
-        });
-
-        container.appendChild(row);
-      });
-    }
-
-    function renderFilterTabs() {
-      const container = document.getElementById('channelFilterTabs');
-      container.innerHTML = '';
-      FILTER_CATEGORIES.forEach(cat => {
-        const btn = document.createElement('button');
-        const active = currentFilter === cat;
-        btn.className = `px-3 py-1 rounded-lg text-[11px] font-medium whitespace-nowrap transition-colors cursor-pointer ${
-          active
-            ? 'bg-[#38bdf8] text-[#0b0e14] font-semibold'
-            : 'bg-[#181f2e] text-slate-300 hover:bg-[#232d42] border border-[#232d42]'
-        }`;
-        btn.textContent = cat;
-        btn.addEventListener('click', () => {
-          currentFilter = cat;
-          renderFilterTabs();
-          renderPatchMatrix();
-        });
-        container.appendChild(btn);
-      });
-    }
-
-    function renderPatchMatrix() {
-      const service = getCurrentService();
-      const container = document.getElementById('patchMatrix');
-      container.innerHTML = '';
-
-      const filtered = currentFilter === 'All'
-        ? channels
-        : channels.filter(ch => ch.category === currentFilter);
-
-      if (filtered.length === 0) {
-        container.innerHTML = `<div class="p-6 text-center text-xs text-slate-500">No channels in this category.</div>`;
-        return;
-      }
-
-      filtered.forEach(ch => {
-        const row = document.createElement('div');
-        row.className = 'scribble-strip flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 p-2.5 rounded-lg bg-[#181f2e]/70 hover:bg-[#181f2e] border border-[#232d42] transition-colors';
-        row.style.setProperty('--strip-color', ch.color || '#38bdf8');
-
-        // Channel badge + source name
-        const info = document.createElement('div');
-        info.className = 'flex items-center gap-2.5 sm:w-56 shrink-0 pl-1.5';
-
-        const chNum = document.createElement('span');
-        chNum.className = 'font-mono text-[11px] font-bold px-2 py-0.5 rounded bg-[#0b0e14] border border-[#232d42] text-slate-200 min-w-[3.7rem] text-center';
-        chNum.textContent = ch.id;
-
-        const chLabel = document.createElement('span');
-        chLabel.className = 'text-xs font-medium text-slate-100 truncate';
-        chLabel.textContent = ch.label;
-
-        info.append(chNum, chLabel);
-
-        // Assignment Dropdown
-        const selWrap = document.createElement('div');
-        selWrap.className = 'flex-1 relative';
-
-        const sel = document.createElement('select');
-        sel.setAttribute('aria-label', `Assign person to ${ch.id} ${ch.label}`);
-        sel.className = 'w-full appearance-none bg-[#0b0e14] hover:bg-[#111622] border border-[#232d42] focus:border-[#38bdf8] focus:outline-none rounded-lg pl-3 pr-8 py-1.5 text-xs text-slate-200 transition-colors cursor-pointer';
-
-        const openOpt = new Option('— Unassigned —', '');
-        sel.appendChild(openOpt);
-
-        service.team.forEach(p => {
-          const opt = new Option(`${p.name} (${p.role})`, p.id);
-          sel.appendChild(opt);
-        });
-
-        const curVal = patchMap[ch.id] || '';
-        if (curVal && !service.team.some(p => p.id === curVal)) {
-          sel.appendChild(new Option('Assigned (not on this plan)', curVal));
-        }
-        sel.value = curVal;
-
-        if (curVal) {
-          sel.classList.add('text-sky-300', 'font-medium', 'border-sky-500/40');
-        }
-
-        sel.addEventListener('change', () => {
-          const updated = { ...patchMap };
-          if (sel.value) updated[ch.id] = sel.value;
-          else delete updated[ch.id];
-          savePatchMap(service.id, updated);
-          renderPatchMatrix();
-        });
-
-        const chevron = document.createElement('div');
-        chevron.className = 'pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500';
-        chevron.innerHTML = `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>`;
-
-        selWrap.append(sel, chevron);
-        row.append(info, selWrap);
-        container.appendChild(row);
-      });
-    }
-
-    function renderTeamRoster() {
-      const service = getCurrentService();
-      const container = document.getElementById('teamRosterList');
-      container.innerHTML = '';
-
-      const confirmedCount = service.team.filter(p => p.status === 'Confirmed').length;
-      document.getElementById('teamCountBadge').textContent = `${confirmedCount} / ${service.team.length} Confirmed`;
-
-      service.team.forEach(person => {
-        const row = document.createElement('div');
-        row.className = 'px-4 py-2.5 flex items-center justify-between gap-2.5 hover:bg-[#181f2e]/40 transition-colors';
-
-        const left = document.createElement('div');
-        left.className = 'flex items-center gap-2.5 min-w-0';
-
-        const avatar = document.createElement('div');
-        avatar.className = 'w-7 h-7 rounded-full bg-[#181f2e] border border-[#232d42] flex items-center justify-center text-[10px] font-mono font-bold text-[#38bdf8] shrink-0';
-        avatar.textContent = getInitials(person.name);
-
-        const text = document.createElement('div');
-        text.className = 'min-w-0';
-        const name = document.createElement('div');
-        name.className = 'text-xs font-semibold text-slate-100 truncate';
-        name.textContent = person.name;
-        const role = document.createElement('div');
-        role.className = 'text-[10px] text-slate-400 truncate';
-        role.textContent = person.role;
-        text.append(name, role);
-
-        left.append(avatar, text);
-
-        const badge = document.createElement('span');
-        badge.className = 'shrink-0 px-2 py-0.5 rounded-full text-[10px] font-medium border ';
-        if (person.status === 'Confirmed') {
-          badge.className += 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20';
-          badge.textContent = 'Confirmed';
-        } else if (person.status === 'Declined') {
-          badge.className += 'bg-red-500/10 text-red-400 border-red-500/20';
-          badge.textContent = 'Declined';
-        } else {
-          badge.className += 'bg-amber-500/10 text-amber-400 border-amber-500/20';
-          badge.textContent = 'Pending';
-        }
-
-        row.append(left, badge);
-        container.appendChild(row);
-      });
-    }
-
-    // ========================================================================
-    // YOUTUBE LIVE MONITOR (INTERACTIVE PREVIEW)
-    // ========================================================================
-    function setYtState(state) {
-      ytState = state;
-      clearInterval(ytTimerInterval);
-      if (state !== 'LIVE') ytSeconds = 0;
-
-      const dot = document.getElementById('ytDot');
-      const label = document.getElementById('ytStateLabel');
-      const sub = document.getElementById('ytSubLabel');
-      const bar = document.getElementById('ytHealthBar');
-      const health = document.getElementById('ytHealthText');
-      const bitrate = document.getElementById('ytBitrate');
-      const banner = document.getElementById('ytStatusBanner');
-
-      document.querySelectorAll('.yt-toggle').forEach(btn => {
-        const isCurrent = btn.dataset.yt === state;
-        btn.className = `yt-toggle px-2 py-0.5 rounded text-[10px] font-mono font-semibold transition-colors cursor-pointer ${
-          isCurrent
-            ? state === 'LIVE'
-              ? 'bg-red-500 text-white'
-              : state === 'TESTING'
-                ? 'bg-amber-500 text-[#0b0e14]'
-                : 'bg-slate-600 text-white'
-            : 'text-slate-400 hover:text-slate-200'
-        }`;
-      });
-
-      if (state === 'LIVE') {
-        dot.className = 'w-2.5 h-2.5 rounded-full bg-red-500 animate-live-dot';
-        label.className = 'font-mono text-sm font-bold tracking-wide text-red-400';
-        label.textContent = 'LIVE';
-        sub.textContent = 'Broadcasting to YouTube';
-        banner.className = 'flex items-center justify-between p-3 rounded-lg bg-red-500/10 border border-red-500/30';
-        bar.className = 'h-full w-[94%] bg-emerald-500 transition-all duration-500 rounded-full';
-        health.className = 'font-mono text-emerald-400';
-        health.textContent = 'Excellent';
-        bitrate.textContent = '6.2 Mbps';
-
-        updateYtTimerDisplay();
-        ytTimerInterval = setInterval(() => {
-          ytSeconds++;
-          updateYtTimerDisplay();
-        }, 1000);
-      } else if (state === 'TESTING') {
-        dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 animate-live-dot';
-        label.className = 'font-mono text-sm font-bold tracking-wide text-amber-400';
-        label.textContent = 'TESTING';
-        sub.textContent = 'Unlisted preview active';
-        banner.className = 'flex items-center justify-between p-3 rounded-lg bg-amber-500/10 border border-amber-500/30';
-        bar.className = 'h-full w-[78%] bg-amber-400 transition-all duration-500 rounded-full';
-        health.className = 'font-mono text-amber-400';
-        health.textContent = 'Good';
-        bitrate.textContent = '5.8 Mbps';
-        updateYtTimerDisplay();
-      } else {
-        dot.className = 'w-2.5 h-2.5 rounded-full bg-slate-500';
-        label.className = 'font-mono text-sm font-bold tracking-wide text-slate-300';
-        label.textContent = 'OFFLINE';
-        sub.textContent = 'Ready for ATEM Mini feed';
-        banner.className = 'flex items-center justify-between p-3 rounded-lg bg-[#181f2e] border border-[#232d42]';
-        bar.className = 'h-full w-0 bg-slate-500 transition-all duration-500 rounded-full';
-        health.className = 'font-mono text-slate-400';
-        health.textContent = 'Idle';
-        bitrate.textContent = '0.0 Mbps';
-        updateYtTimerDisplay();
-      }
-    }
-
-    function updateYtTimerDisplay() {
-      const h = String(Math.floor(ytSeconds / 3600)).padStart(2, '0');
-      const m = String(Math.floor((ytSeconds % 3600) / 60)).padStart(2, '0');
-      const s = String(ytSeconds % 60).padStart(2, '0');
-      document.getElementById('ytTimer').textContent = `${h}:${m}:${s}`;
-    }
-
-    // ========================================================================
-    // CLOCK
-    // ========================================================================
-    function updateClock() {
-      const now = new Date();
-      document.getElementById('liveClock').textContent = now.toLocaleTimeString([], {
-        hour: '2-digit',
-        minute: '2-digit',
-        second: '2-digit',
-        hour12: true
-      });
-      document.getElementById('liveDate').textContent = now.toLocaleDateString([], {
-        weekday: 'short',
-        month: 'short',
-        day: 'numeric'
-      });
-    }
-
-    // ========================================================================
-    // MODAL & EVENTS
-    // ========================================================================
-    function openEditModal() {
-      const editor = document.getElementById('inputListEditor');
-      editor.value = channels.map(ch => `${ch.id} | ${ch.label}`).join('\n');
-      const modal = document.getElementById('editModal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    }
-
-    function closeEditModal() {
-      const modal = document.getElementById('editModal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-    }
-
-    document.getElementById('serviceSelect').addEventListener('change', e => {
-      currentServiceId = e.target.value;
-      patchMap = loadPatchMap(currentServiceId);
-      activeItemIndex = loadActiveItemIndex(currentServiceId);
-      renderOrderOfService();
-      renderPatchMatrix();
-      renderTeamRoster();
-    });
-
-    document.getElementById('clearPatchBtn').addEventListener('click', () => {
-      savePatchMap(currentServiceId, {});
-      renderPatchMatrix();
-    });
-
-    document.querySelectorAll('.yt-toggle').forEach(btn => {
-      btn.addEventListener('click', () => setYtState(btn.dataset.yt));
-    });
-
-    document.getElementById('openEditModalBtn').addEventListener('click', openEditModal);
-    document.getElementById('closeEditModalBtn').addEventListener('click', closeEditModal);
-    document.getElementById('cancelEditModalBtn').addEventListener('click', closeEditModal);
-
-    document.getElementById('restoreDefaultInputsBtn').addEventListener('click', () => {
-      document.getElementById('inputListEditor').value = DEFAULT_CHANNELS
-        .map(ch => `${ch.id} | ${ch.label}`)
-        .join('\n');
-    });
-
-    document.getElementById('saveInputsBtn').addEventListener('click', () => {
-      const lines = document.getElementById('inputListEditor').value
-        .split('\n')
-        .map(l => l.trim())
-        .filter(Boolean);
-
-      if (!lines.length) return;
-
-      const parsed = lines.map((line, i) => {
-        let id, label;
-        if (line.includes('|')) {
-          const parts = line.split('|');
-          id = parts[0].trim();
-          label = parts.slice(1).join('|').trim() || id;
-        } else {
-          id = `Ch ${i + 1}`;
-          label = line;
-        }
-        const meta = inferCategoryAndColor(id, label);
-        return { id, label, category: meta.category, color: meta.color };
-      });
-
-      saveChannels(parsed);
-      renderPatchMatrix();
-      showSavedToast();
-      closeEditModal();
-    });
-
-    // Close modal on backdrop click
-    document.getElementById('editModal').addEventListener('click', e => {
-      if (e.target.id === 'editModal') closeEditModal();
-    });
-
-    // ========================================================================
-    // INITIALIZE
-    // ========================================================================
-    renderServiceSelector();
-    renderOrderOfService();
-    renderFilterTabs();
-    renderPatchMatrix();
-    renderTeamRoster();
-    setYtState('OFFLINE');
-    updateClock();
-    setInterval(updateClock, 1000);
+    setInterval(() => {
+      if (planId) loadPlanDetails(planId);
+      fetchYouTubeStatus();
+    }, 60000);
   </script>
 </body>
 </html>
