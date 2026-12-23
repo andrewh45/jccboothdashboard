@@ -107,6 +107,3 @@ app.get("/api/youtube/status", async (req, res) => {
 app.listen(PORT, () => {
   console.log(`JCC Booth Dashboard running on port ${PORT}`);
 });
-app.listen(PORT, () => {
-  console.log(`JCC Booth Dashboard running at http://localhost:${PORT}/jcc_booth_dashboard.html`);
-});
